@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useNow } from '@vueuse/core'
+
 const projects = [
   {
     name: 'TelcoRain',
@@ -6,8 +9,8 @@ const projects = [
     start: '2023-04',
     end: '2025-12',
     colour: 'var(--rain)',
-    summary:
-      'Rain weakens microwave signals. We measure the signal loss along each link to map where rain falls and how much reaches the ground.',
+    summary: (completed: boolean) =>
+      `We ${completed ? 'mapped' : 'map'} rainfall intensity from changes in signal strength along commercial microwave links.`,
   },
   {
     name: 'TelcoTemp',
@@ -15,8 +18,8 @@ const projects = [
     start: '2024-04',
     end: '2026-06',
     colour: 'var(--temp)',
-    summary:
-      'We train models to estimate air temperature from sensors inside microwave radios, filling gaps between weather stations.',
+    summary: (completed: boolean) =>
+      `We ${completed ? 'trained' : 'train'} models to estimate air temperature from sensors inside microwave radios, filling gaps between weather stations.`,
   },
   {
     name: 'MultiGIS4Rivers',
@@ -24,8 +27,8 @@ const projects = [
     start: '2025-06',
     end: '2028-05',
     colour: 'var(--accent)',
-    summary:
-      'In this international CHIST-ERA project, we combine satellite imagery and field measurements to study river ecosystems in Brazil, Spain and along the Czech–Polish border.',
+    summary: (completed: boolean) =>
+      `This international CHIST-ERA project ${completed ? 'studied' : 'studies'} river ecosystems in Brazil, Spain and along the Czech–Polish border. We ${completed ? 'combined' : 'combine'} satellite imagery with CML data and readings from our custom-built loggers.`,
   },
   {
     name: 'Disturbance monitoring',
@@ -33,8 +36,8 @@ const projects = [
     start: '2026-03-01',
     end: '2029-02-28',
     colour: 'var(--visited)',
-    summary:
-      'We’re developing an autonomous multisensor system to track when and where noise and artificial light from human activity reach the quiet zones of Krkonoše National Park.',
+    summary: (completed: boolean) =>
+      `${completed ? 'We worked on' : 'We’re developing'} an autonomous multisensor system to track when and where noise and artificial light from human activity reach the quiet zones of Krkonoše National Park.`,
   },
 ]
 const first = Math.min(...projects.map((p) => Number(p.start.slice(0, 4))))
@@ -47,17 +50,57 @@ const label = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric'
 function format(date: string) {
   return label.format(new Date(date))
 }
+
+// Month-only end dates include the whole month. Full dates include the last day in Brno.
+const calendar = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Prague',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+const now = useNow({ interval: 60_000 })
+const today = computed(() => calendar.format(now.value))
+function status(project: (typeof projects)[number]) {
+  if (today.value.slice(0, project.start.length) < project.start) return 'Upcoming'
+  if (today.value.slice(0, project.end.length) > project.end) return 'Completed'
+  return 'Ongoing'
+}
+
+const timeline = computed(() =>
+  projects.map((project) => {
+    const state = status(project)
+    return { ...project, status: state, summary: project.summary(state === 'Completed') }
+  }),
+)
+
+const marker = computed(() => {
+  const [year, m, day] = today.value.split('-').map(Number)
+  if (year < first || year > last) return
+  const daysInMonth = new Date(Date.UTC(year, m, 0)).getUTCDate()
+  const position = month(today.value) - 1 + (day - 0.5) / daysInMonth
+  return (position / (years.length * 12)) * 100 + '%'
+})
 </script>
 <template>
-  <section class="section container" id="projects" :style="{ '--years': years.length }">
+  <section
+    class="section container"
+    id="projects"
+    :style="{ '--years': years.length, '--today': marker }"
+  >
     <div class="timeline-heading">
       <h2>Research projects</h2>
       <div class="years mono" aria-hidden="true">
         <span v-for="year in years" :key="year">{{ year }}</span>
+        <span v-if="marker" class="today-label">Today</span>
       </div>
     </div>
     <ol>
-      <li v-for="project in projects" :key="project.id" :style="{ '--project': project.colour }">
+      <li
+        v-for="project in timeline"
+        :key="project.id"
+        :data-status="project.status"
+        :style="{ '--project': project.colour }"
+      >
         <div class="details">
           <h3>
             <a
@@ -68,20 +111,19 @@ function format(date: string) {
               {{ project.name }}<span class="mono">{{ project.id }}</span>
             </a>
           </h3>
+          <span class="status mono">{{ project.status }}</span>
           <p class="muted">{{ project.summary }}</p>
         </div>
-        <div class="schedule" :style="{ '--start': month(project.start) - 1 }">
+        <div
+          class="schedule"
+          :style="{ '--start': month(project.start), '--end': month(project.end) + 1 }"
+        >
           <div class="years mono" aria-hidden="true">
             <span v-for="year in years" :key="year">{{ year }}</span>
           </div>
-          <div class="track">
-            <div
-              class="bar"
-              :style="{
-                gridColumnStart: month(project.start),
-                gridColumnEnd: month(project.end) + 1,
-              }"
-            ></div>
+          <div class="track" aria-hidden="true">
+            <div class="bar"></div>
+            <div v-if="marker" class="today-line"></div>
           </div>
           <p class="dates mono">
             <time :datetime="project.start">{{ format(project.start) }}</time> –
@@ -101,10 +143,21 @@ li {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--s7);
-  align-items: end;
 }
 .timeline-heading {
-  margin-bottom: var(--s5);
+  align-items: start;
+}
+.timeline-heading .years {
+  position: relative;
+  padding-block: var(--s2) var(--s6);
+}
+.today-label {
+  position: absolute;
+  bottom: var(--s1);
+  left: clamp(3ch, var(--today), 100% - 3ch);
+  transform: translateX(-50%);
+  color: var(--accent);
+  font-size: var(--caption-size);
 }
 .years {
   display: grid;
@@ -114,7 +167,6 @@ li {
   color: var(--muted);
 }
 li {
-  align-items: stretch;
   border-top: 1px solid var(--border);
 }
 .details {
@@ -144,6 +196,19 @@ a span {
 a:hover span {
   color: inherit;
 }
+.status {
+  display: flex;
+  margin-top: var(--s2);
+  font-size: var(--caption-size);
+  color: var(--muted);
+}
+[data-status='Ongoing'] .status {
+  color: var(--accent);
+}
+[data-status='Completed'] .status::before {
+  background: transparent;
+  border: 1px solid currentColor;
+}
 .details p {
   margin-top: var(--s2);
   font-size: var(--ui-size);
@@ -151,17 +216,46 @@ a:hover span {
 .schedule {
   position: relative;
   display: grid;
-  align-content: center;
+  grid-template-columns: repeat(calc(var(--years) * 12), minmax(0, 1fr));
   background: linear-gradient(to right, var(--border) 1px, transparent 1px) left top /
     calc(100% / var(--years)) 100%;
   box-shadow: inset -1px 0 var(--border);
 }
+.schedule .years,
+.track {
+  grid-column: 1 / -1;
+}
 .schedule .years {
   display: none;
 }
+.today-line {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--today) - 0.5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1px;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+[data-status='Ongoing'] .today-line::after {
+  content: '';
+  flex: none;
+  width: var(--s3);
+  height: var(--s3);
+  background: var(--project);
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+}
 .track {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(calc(var(--years) * 12), minmax(0, 1fr));
+  align-items: center;
+  grid-template-columns: subgrid;
+}
+.bar,
+.dates {
+  grid-column: var(--start) / var(--end);
 }
 .bar {
   height: var(--s4);
@@ -171,10 +265,15 @@ a:hover span {
     var(--project)
   );
 }
+[data-status='Completed'] .bar {
+  height: var(--s2);
+  background: color-mix(in srgb, var(--project) 42%, var(--border));
+}
 .dates {
   position: absolute;
   top: calc(50% + var(--s4));
-  left: min(calc(var(--start) * 100% / (var(--years) * 12)), 100% - 20ch);
+  justify-self: center;
+  width: max-content;
   font-size: var(--caption-size);
   color: var(--text);
   white-space: nowrap;
@@ -185,6 +284,9 @@ a:hover span {
   li {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+  .timeline-heading {
+    margin-bottom: var(--s4);
   }
   .timeline-heading .years {
     display: none;
@@ -198,11 +300,13 @@ a:hover span {
   .schedule {
     margin-bottom: var(--s5);
   }
+  .track {
+    height: var(--s5);
+  }
   .dates {
     position: relative;
     top: auto;
-    width: fit-content;
-    padding-top: var(--s2);
+    margin-top: var(--s1);
   }
   .details {
     padding-block: var(--s4);

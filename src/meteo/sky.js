@@ -276,6 +276,7 @@ function updateStars(target, time, lighting) {
   const days = minute / 1440 - 10957.5; // Days since J2000.0 in UTC.
   const sidereal = (280.46061837 + 360.98564736629 * days + stationLongitude) % 360;
   const sinLat = Math.sin(stationLatitude * rad), cosLat = Math.cos(stationLatitude * rad);
+  const starScale = 0.8; // Scale the dashboard stars and their rims for the station preview.
   const dots = [];
   brightStars.forEach(([ra, dec, mag, color]) => {
     if (mag >= limit) return;
@@ -288,10 +289,9 @@ function updateStars(target, time, lighting) {
     const point = skyPoint(azimuth, altitude);
     if (point.x < 0 || point.x > 100 || point.y < 0) return;
     const brightness = smoothStep(0, 0.95, limit - mag) * smoothStep(1, 16, altitude);
-    const radius = 1.05 + 0.26 * (3.5 - mag);
+    const radius = starScale * (1.05 + 0.26 * (3.5 - mag));
     const tint = color > 1 ? "#ffe0be" : color < 0.15 ? "#e2ebff" : "#f4f3ea";
-    // Give only the brightest stars a faint rim that carries across a TV screen.
-    const rim = mag < 1.5 ? ' stroke="' + tint + '" stroke-width="1.5" stroke-opacity="0.18"' : '';
+    const rim = mag < 1.5 ? ' stroke="' + tint + '" stroke-width="' + (1.5 * starScale).toFixed(2) + '" stroke-opacity="0.18"' : '';
     dots.push('<circle cx="' + point.x.toFixed(2) + '%" cy="' + point.y.toFixed(2) +
       '%" r="' + radius.toFixed(2) + '" fill="' + tint + '"' + rim + ' opacity="' +
       (brightness * (0.70 + 0.30 * smoothStep(0, 4, 3.5 - mag))).toFixed(2) + '"/>');
@@ -354,6 +354,7 @@ export function skyAt(now, data) {
   return {
     sunrise, sunset, sun, lighting, wind,
     description: measured ? weather.text : '',
+    icon: measured ? weather.icon : null,
     clouds: cloudPhotos(weather),
     density: weather.cloudDensity,
     clear: weather.palette === skies.clear,

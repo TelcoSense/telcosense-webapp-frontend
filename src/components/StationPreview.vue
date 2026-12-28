@@ -88,8 +88,17 @@ const plots = computed(() => {
               <time>{{ localTime.format(clockTime) }}</time>
             </div>
             <div v-if="reading" class="current">
-              <span class="display">{{ value(reading.temp, 1, '°C') }}</span>
-              <span>{{ scene.description }}</span>
+              <div class="temperature">
+                <img
+                  v-if="scene.icon"
+                  :src="'/sky/conditions/' + scene.icon + '.svg'"
+                  alt=""
+                  width="40"
+                  height="40"
+                />
+                <span>{{ value(reading.temp, 1, '°C') }}</span>
+              </div>
+              <span v-if="scene.description">{{ scene.description }}</span>
               <span v-if="history && Number.isFinite(reading.rainSum)" class="rain-total">
                 {{ value(reading.rainSum, 1, 'mm') }} of rain in 24 h
               </span>
@@ -219,7 +228,8 @@ const plots = computed(() => {
 .location strong {
   font-weight: 550;
 }
-.location time {
+.location time,
+.temperature {
   font-size: clamp(1.375rem, 6.6cqw, 2rem);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -231,9 +241,17 @@ const plots = computed(() => {
   text-align: right;
   max-width: 49%;
 }
-.current .display {
-  font-size: clamp(1.5rem, 8cqw, 2.7rem);
+.temperature {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
   white-space: nowrap;
+}
+.temperature img {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
 }
 dl {
   position: relative;
@@ -351,7 +369,7 @@ h3 {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-@container (max-width:440px) {
+@container (max-width: 440px) {
   .location,
   .current {
     padding: var(--s2);
@@ -376,8 +394,6 @@ h3 {
   h3 {
     font-size: var(--body-size);
   }
-}
-@container (max-width:355px) {
   .conditions {
     flex-direction: column;
   }

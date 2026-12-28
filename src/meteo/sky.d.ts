@@ -5,6 +5,7 @@ export interface Sky {
   lighting: { cloud: string; precipitation: string }
   wind: number
   description: string
+  icon: string | null
   clouds: string[]
   density: number
   clear: boolean

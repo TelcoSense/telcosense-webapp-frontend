@@ -152,56 +152,66 @@ const members = [
     </section>
     <div id="research"><ProjectTimeline /></div>
   </main>
-  <footer class="public-footer">
+  <footer id="footer" class="public-footer">
     <div class="container">
+      <section class="funding">
+        <div class="footer-heading">
+          <h2>Research funding</h2>
+          <div class="credit-logos">
+            <img :src="eu" alt="Funded by the European Union – NextGenerationEU" />
+            <img :src="tacr" alt="Technology Agency of the Czech Republic" />
+            <a
+              href="https://www.chistera.eu/projects-call-2023"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img :src="chistEra" alt="CHIST-ERA" width="177" height="51" />
+            </a>
+          </div>
+        </div>
+        <dl class="programmes">
+          <div class="credit-row">
+            <dt>Environment for Life Programme</dt>
+            <dd>
+              <p>
+                The Technology Agency of the Czech Republic co-funded “Precipitation detection and
+                quantification system based on networks of microwave links” (SS06020416) and
+                “Spatial Air Temperature Monitoring Using Microwave Links Data” (SS07020434). Both
+                projects also received funding from the European Union’s Recovery and Resilience
+                Facility through the Czech National Recovery Plan.
+              </p>
+            </dd>
+          </div>
+          <div class="credit-row">
+            <dt>SIGMA Programme</dt>
+            <dd>
+              <p>
+                The Technology Agency of the Czech Republic funds the Czech contribution to
+                “Multidimensional data analysis for the management of river ecosystems through
+                multiscale automatic tools” (TQ14000002) under international grant
+                <span class="inline-block">CHIST-ERA-23-MultiGIS-06</span>.
+              </p>
+            </dd>
+          </div>
+          <div class="credit-row">
+            <dt>Environment for Life 2 Programme</dt>
+            <dd>
+              <p>
+                The programme supports “Autonomous Multisensor System for Monitoring Disturbances
+                and Interference in Protected Areas” (SQ02010256).
+              </p>
+            </dd>
+          </div>
+        </dl>
+      </section>
       <div class="footer-body">
-        <dl class="credit-row funding">
-          <dt>Research funding</dt>
-          <dd>
-            <p>
-              Through the <strong>Environment for Life Programme</strong>, the Technology Agency of
-              the Czech Republic co-funded “Precipitation detection and quantification system based
-              on networks of microwave links” (SS06020416) and “Spatial Air Temperature Monitoring
-              Using Microwave Links Data” (SS07020434). Both projects also received funding from the
-              European Union’s Recovery and Resilience Facility through the Czech National Recovery
-              Plan.
-            </p>
-            <p>
-              The agency’s <strong>SIGMA Programme</strong> funds the Czech contribution to
-              “Multidimensional data analysis for the management of river ecosystems through
-              multiscale automatic tools” (TQ14000002) under international grant
-              <span class="inline-block">CHIST-ERA-23-MultiGIS-06</span>.
-            </p>
-            <p>
-              The <strong>Environment for Life 2 Programme</strong> supports “Autonomous Multisensor
-              System for Monitoring Disturbances and Interference in Protected Areas” (SQ02010256).
-            </p>
-            <div class="credit-logos">
-              <img :src="eu" alt="Funded by the European Union – NextGenerationEU" />
-              <img :src="tacr" alt="Technology Agency of the Czech Republic" />
-              <a
-                href="https://www.chistera.eu/projects-call-2023"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img :src="chistEra" alt="CHIST-ERA" width="177" height="51" />
-              </a>
-            </div>
-          </dd>
-        </dl>
-        <dl class="credit-row">
-          <dt>Brno University of Technology</dt>
-          <dd>
-            <p>
-              Department of Telecommunications<br />Faculty of Electrical Engineering and
-              Communication
-            </p>
-            <div class="credit-logos group-logos">
-              <img :src="university" alt="Brno University of Technology" />
-              <img class="group-logo" :src="logo" alt="TelcoSense" />
-            </div>
-          </dd>
-        </dl>
+        <div class="affiliation">
+          <h2>Brno University of Technology</h2>
+          <p class="footer-affiliation">
+            Department of Telecommunications<br />Faculty of Electrical Engineering and
+            Communication
+          </p>
+        </div>
         <figure>
           <img
             :src="campus"
@@ -227,8 +237,12 @@ const members = [
             >
           </figcaption>
         </figure>
+        <div class="credit-logos group-logos">
+          <img :src="university" alt="Brno University of Technology" />
+          <img class="group-logo" :src="logo" alt="TelcoSense" />
+        </div>
+        <BuildVersions />
       </div>
-      <BuildVersions />
     </div>
   </footer>
 </template>
@@ -276,8 +290,7 @@ h1 .mono {
   margin-top: var(--s6);
   text-wrap: pretty;
 }
-.overview strong,
-.funding strong {
+.overview strong {
   color: var(--text);
   font-weight: 650;
 }
@@ -380,14 +393,57 @@ h1 .mono {
   font-size: var(--ui-size);
   text-wrap: pretty;
 }
+.public-footer {
+  scroll-margin-top: var(--header);
+  padding-block: var(--s6);
+}
+.public-footer h2 {
+  font-size: var(--h4-size);
+  letter-spacing: -0.02em;
+}
+.footer-heading {
+  align-items: center;
+  gap: var(--s4);
+}
+.programmes,
 .footer-body {
   display: grid;
-  grid-template-columns: 1.65fr 1fr 1.1fr;
-  gap: var(--s5) var(--s6);
+  gap: var(--s5) clamp(var(--s5), 3.5vw, var(--s7));
 }
-.credit-row,
-figure {
-  margin: 0;
+.programmes {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.15fr) minmax(16rem, 1fr);
+  margin-top: var(--s5);
+}
+.programmes p {
+  text-wrap: pretty;
+}
+.credit-logos {
+  margin-top: 0;
+  gap: var(--s4);
+}
+.funding .credit-logos {
+  display: grid;
+  /* The EU artwork includes transparent padding above and below the flag. */
+  grid-template-columns: minmax(0, 4.5fr) minmax(0, 1fr) minmax(0, 2.4fr);
+  width: min(100%, 23.25rem);
+}
+.funding .credit-logos > img {
+  max-height: var(--s7);
+}
+.funding .credit-logos a img {
+  max-height: var(--s6);
+  filter: brightness(0) invert(1);
+}
+.footer-body {
+  margin-top: var(--s6);
+  padding-top: var(--s6);
+  border-top: 1px solid var(--border);
+  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 1fr auto;
+}
+.footer-affiliation {
+  margin-top: var(--s3);
 }
 .group-logos {
   flex-direction: column;
@@ -397,32 +453,25 @@ figure {
   width: var(--logo-width-desktop);
   filter: var(--logo-filter);
 }
-.funding p + p {
-  margin-top: var(--s3);
-}
-.funding .credit-logos {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr) minmax(0, 2.4fr);
-  gap: var(--s4);
-  max-width: 24rem;
-}
-.funding .credit-logos a {
+.build-versions {
   margin-top: 0;
-}
-.funding .credit-logos a img {
-  max-height: var(--s6);
-  filter: brightness(0) invert(1);
+  grid-column: 1;
 }
 figure {
   position: relative;
-  align-self: start;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: end;
+  margin: 0;
 }
 figure img {
   width: 100%;
-  height: auto;
+  aspect-ratio: 2;
+  object-fit: cover;
+  object-position: bottom;
 }
 figcaption {
-  margin-top: var(--s3);
+  margin-top: var(--s2);
   gap: var(--s2);
 }
 /* Make the map part of the faculty link while keeping the attribution independent. */
@@ -434,13 +483,28 @@ figcaption .text-link::after {
 figcaption a:last-child {
   position: relative;
 }
-@media (650px < width <= 1100px) {
-  .footer-body {
-    grid-template-columns: 1.5fr 1fr;
-    grid-template-rows: auto 1fr;
+@media (width > 980px) {
+  .group-logos {
+    justify-self: center;
   }
-  .funding {
+}
+@media (650px < width <= 980px) {
+  .programmes {
+    grid-template-columns: 0.9fr 1.1fr;
+  }
+  .programmes .credit-row:first-child {
     grid-row: span 2;
+  }
+  .footer-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto;
+  }
+  figure {
+    grid-row: 1 / 4;
+  }
+  figure img {
+    aspect-ratio: auto;
+    max-height: 15rem;
   }
 }
 @media (max-width: 1100px) {
@@ -484,9 +548,17 @@ figcaption a:last-child {
 }
 @media (max-width: 650px) {
   .members,
+  .programmes,
   .footer-body {
     grid-template-columns: 1fr;
     gap: var(--s5);
+  }
+  .footer-body {
+    grid-template-rows: auto;
+  }
+  .build-versions,
+  figure {
+    grid-area: auto;
   }
   .tools h2,
   .station-section h2 {

@@ -19,3 +19,6 @@ by David Nash of Astronexus. The rounded bright-star subset in src/meteo/bright-
 is distributed under the same CC BY-SA 4.0 license.
 https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
 https://creativecommons.org/licenses/by-sa/4.0/
+
+The day and night weather symbols in conditions are from TelcoSense Meteo.
+Copyright 2026 TelcoSense. See METEO-LICENSE.txt.
