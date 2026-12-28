@@ -206,8 +206,7 @@ a:hover span {
   color: var(--accent);
 }
 [data-status='Completed'] .status::before {
-  background: transparent;
-  border: 1px solid currentColor;
+  content: none;
 }
 .details p {
   margin-top: var(--s2);
