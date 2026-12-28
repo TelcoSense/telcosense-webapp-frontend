@@ -1,0 +1,21 @@
+The cloud photographs are from OlegVegan's “Realistic transparent clouds (41)”, released under CC0.
+https://olegvegan.itch.io/realistic-transparent-clouds
+
+The local WebP files preserve the original aspect ratios and transparency.
+distant.webp  — cloud3.png
+cumulus.webp  — cloud_second_day (10).png
+broken.webp   — cloud_second_day (13).png
+feather.webp  — cloud_second_day (18).png
+veil.webp     — cloud_second_day (24).png
+bank.webp     — cloud_second_day (8).png
+
+moon.webp is a near-side projection of lroc_color_poles_1k.jpg from the CGI Moon Kit.
+Lunar imagery courtesy of NASA's Scientific Visualization Studio, NASA Goddard Space Flight Center,
+Arizona State University and the Lunar Reconnaissance Orbiter Camera team.
+https://svs.gsfc.nasa.gov/4720/
+
+Star positions, apparent magnitudes and colour indices come from the HYG v4.0 catalogue
+by David Nash of Astronexus. The rounded bright-star subset in src/meteo/bright-stars.js
+is distributed under the same CC BY-SA 4.0 license.
+https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
+https://creativecommons.org/licenses/by-sa/4.0/

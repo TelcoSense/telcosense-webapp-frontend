@@ -17,9 +17,10 @@ import { useWeatherStationsStore } from '@/stores/weatherStations'
 import { resetSessionState } from '@/utils/resetSessionState'
 
 import AdminPanel from '@/components/AdminPanel.vue'
+import MapTimeRange from '@/components/MapTimeRange.vue'
 import DatetimeToggle from '@/components/DatetimeToggle.vue'
 
-import { Icon } from '@iconify/vue'
+import { UserRound } from 'lucide-vue-next'
 import { onClickOutside } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watchEffect } from 'vue'
 
@@ -65,7 +66,7 @@ async function logout() {
       adminPanelVisible.value = false
       resetSessionState()
       resetRemaining()
-      await router.push({ name: 'home' })
+      await router.replace({ name: 'login' })
     }
   } catch (err) {
     if (axios.isAxiosError(err) && err.response) {
@@ -86,23 +87,13 @@ function pushToLogin() {
   router.push({ name: 'login' })
 }
 
-function pushToHome() {
+function toggleRoute() {
+  const { datetimeFormat, realtime, start, end } = config
   adminPanelVisible.value = false
   resetData()
-  router.push({ name: 'home' })
-}
-
-function toggleRoute() {
-  adminPanelVisible.value = false
-  if (route.name === 'rain') {
-    resetData()
-    config.realtime = true
-    router.push({ name: 'temp' })
-  } else {
-    resetData()
-    config.realtime = true
-    router.push({ name: 'rain' })
-  }
+  config.datetimeFormat = datetimeFormat
+  if (!realtime && start && end) config.setToHistoric(start, end)
+  router.push({ name: route.name === 'rain' ? 'temp' : 'rain' })
 }
 
 const routeLabel = computed(() => {
@@ -127,76 +118,51 @@ function toggleAdminPanel() {
   adminPanelVisible.value = !adminPanelVisible.value
   menuVisible.value = false
 }
+
+function closeMenu() {
+  menuVisible.value = false
+  adminPanelVisible.value = false
+}
 </script>
 
 <template>
-  <nav class="absolute top-1 z-10 flex h-12 w-full items-center justify-between px-3">
-
-    <div class="flex gap-x-3">
-
-      <span @click="toggleRoute"
-        class="flex h-8 items-center justify-center rounded-md text-xl font-semibold text-gray-900 select-none mr-3 cursor-pointer hover:text-gray-700">
-        {{ routeLabel }}
-      </span>
-
-      <slot></slot>
-    </div>
-
-    <div class="flex items-center gap-x-2 rounded-md text-white">
-      <DatetimeToggle />
-
-      <div ref="profileMenuWrapper" class="relative">
-        <Icon icon="iconamoon:profile-circle-light" width="38" height="38"
-          class="cursor-pointer text-gray-900 hover:text-gray-700" @click="menuVisible = !menuVisible" />
-
-        <div v-if="menuVisible"
-          class="absolute top-[calc(3rem-1px)] right-0 z-50 flex w-64 flex-col gap-y-2.5 rounded-md border border-gray-600 bg-gray-800/60 p-2.5 shadow-lg shadow-black/20 backdrop-blur-xs">
-          <div class="border-b border-gray-400/70 pb-2 text-sm text-white select-none">
-            <div v-if="auth.username" class="font-medium text-white">
-              {{ auth.username }}
-            </div>
-            <div v-if="auth.username" class="text-xs text-gray-300">
-              {{ auth.org }}
-            </div>
-            <div v-else class="text-gray-200">Not logged in</div>
-          </div>
-
-          <div v-if="auth.isLoggedIn && expiryWarning"
-            class="rounded-md border border-amber-300/30 bg-amber-500/10 px-2.5 py-2 text-xs leading-relaxed text-amber-100">
-            {{ expiryWarning }}
-          </div>
-
-          <div class="flex flex-col gap-y-2">
-            <slot name="settings">
-
-            </slot>
-          </div>
-
-          <button
-            v-if="auth.canManageUsers"
-            @click="toggleAdminPanel()"
-            class="cursor-pointer rounded-md px-1 text-left text-sm text-white select-none hover:underline"
-          >
-            {{ adminPanelVisible ? 'Hide admin panel' : 'Admin panel' }}
-          </button>
-
-          <button v-if="!auth.isLoggedIn" @click="pushToHome()"
-            class="cursor-pointer rounded-md px-1 text-left text-sm text-white select-none hover:underline">
-            Home page
-          </button>
-
-          <button v-if="auth.isLoggedIn" @click="logout()"
-            class="h-8 w-full cursor-pointer rounded-md bg-cyan-600 px-3 text-sm font-medium text-white select-none transition hover:bg-cyan-700">
-            Log out
-          </button>
-          <button v-else @click="pushToLogin()"
-            class="h-8 w-full cursor-pointer rounded-md bg-cyan-600 px-3 text-sm font-medium text-white select-none transition hover:bg-cyan-700">
-            Log in
-          </button>
+  <header class="map-header" @keydown.esc="closeMenu">
+    <button
+      type="button"
+      class="map-product"
+      :title="route.name === 'rain' ? 'Switch to TelcoTemp' : 'Switch to TelcoRain'"
+      @click="toggleRoute"
+    >
+      {{ routeLabel }}
+    </button>
+    <MapTimeRange />
+    <DatetimeToggle />
+    <div ref="profileMenuWrapper" class="profile">
+      <button
+        class="button ghost"
+        :aria-expanded="menuVisible"
+        aria-label="Account and settings"
+        title="Account and settings"
+        @click="menuVisible = !menuVisible"
+      >
+        <UserRound :size="19" />
+      </button>
+      <div v-if="menuVisible" class="panel stack profile-menu">
+        <div>
+          {{ auth.username || 'Guest' }} <span class="muted">{{ auth.org }}</span>
         </div>
+        <div v-if="expiryWarning" class="notice">{{ expiryWarning }}</div>
+        <slot name="settings" />
+        <button v-if="auth.canManageUsers" class="button" @click="toggleAdminPanel">
+          Admin panel
+        </button>
+        <button v-if="auth.isLoggedIn" class="button primary" @click="logout">Sign out</button>
+        <button v-else class="button primary" @click="pushToLogin">Sign in</button>
       </div>
     </div>
-    <AdminPanel v-if="auth.canManageUsers && adminPanelVisible" @close="adminPanelVisible = false" />
-    <!-- </div> -->
-  </nav>
+    <AdminPanel
+      v-if="auth.canManageUsers && adminPanelVisible"
+      @close="adminPanelVisible = false"
+    />
+  </header>
 </template>

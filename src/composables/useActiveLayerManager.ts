@@ -7,6 +7,8 @@ export interface ControllableLayer {
   frames: ComputedRef<Frame[]>
   currentIndex: ComputedRef<number>
   isPlaying: ComputedRef<boolean>
+  loading: ComputedRef<boolean>
+  error: ComputedRef<string | null>
   frameLoading: ComputedRef<boolean>
   opacity: ComputedRef<number>
   currentTimestamp: ComputedRef<string | null>
@@ -48,6 +50,8 @@ export function createActiveLayerManager() {
       frames: Ref<Frame[]> | Frame[]
       currentIndex: Ref<number> | number
       isPlaying: Ref<boolean> | boolean
+      loading: Ref<boolean> | boolean
+      error: Ref<string | null> | string | null
       frameLoading: Ref<boolean> | boolean
       opacity: Ref<number> | number
       animationSpeed: Ref<number> | number
@@ -93,6 +97,8 @@ export function createActiveLayerManager() {
       frames: toComputed(store.frames),
       currentIndex: toComputed(store.currentIndex),
       isPlaying: toComputed(store.isPlaying),
+      loading: toComputed(store.loading),
+      error: toComputed(store.error),
       frameLoading: toComputed(store.frameLoading),
       opacity: toComputed(store.opacity),
       animationSpeed: toComputed(store.animationSpeed),

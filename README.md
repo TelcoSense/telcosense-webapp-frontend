@@ -1,28 +1,31 @@
-# telcosense-webapp-frontend
+# TelcoSense web application
 
-Frontend web application for the TelcoSense platform.
+The public team page at `/` links to the rainfall map at `/rain` and temperature map at `/temp`. The sign-in page is at `/login`. Administrators sign in with their username and password and confirm account changes with their password.
 
-## Overview
+The landing page requests current weather from `https://meteo.telcosense.cz/api/meteo`. Near the viewport, the station preview also loads 12 hours of measurements from `https://meteo.telcosense.cz/api/graph` and plots temperature, humidity, rain rate and five-minute mean wind speed. The minimum and maximum values use the original readings. Both requests omit cookies and credentials. If history is unavailable, the current readings remain visible. Allow `https://meteo.telcosense.cz` in the site's `connect-src` policy. If the public service is unavailable, the preview shows Brno time and the local solar cycle. The miniature station uses WebGL for wind, cloud and precipitation animation. It falls back to CSS and canvas when WebGL is unavailable and respects reduced motion preferences. The sky adapts the animation, lighting and assets from [TelcoSense Meteo](https://meteo.telcosense.cz). See [sky credits](public/sky/CREDITS.txt) for attribution and licenses.
 
-This repository contains the frontend of the TelcoSense web application, providing an interactive web-based user interface for data visualization, exploration, and control. The frontend integrates multiple data layers and services exposed by the TelcoSense backend and related processing components.
+The hardware section loads a compressed 3D model of the environmental station when it approaches the viewport. Three.js renders the board as you scroll. The still KiCad render remains available with reduced motion, data saving, missing WebGL 2 support or a failed model load.
 
-It is designed as a modern single-page application with a focus on performance, clarity, and extensibility.
+The public GLB contains simplified component geometry and a texture of the visible board surface. It omits inner copper layers, net names and silkscreen. Keep the original CAD export outside this repository. When replacing the display model, centre the board at the origin with the component side facing positive Z, the sensor connectors toward positive Y and the board width set to two scene units.
 
-## How to Run
+## Development
 
-1. Install **Bun**: https://bun.sh/
-2. Open this project in **VS Code**
-3. Run `bun install` in the project root directory
-4. Run `bun dev` in the project root directory
+Use Bun in WSL or Linux. The design submodule uses the same SSH remote as Gateway. The checkout needs read access to that repository. Export the pinned package before installing dependencies and repeat after any submodule update.
 
-The development server will start and provide a local URL for accessing the application.
+```sh
+git submodule update --init --recursive
+bun run design:export
+bun install --frozen-lockfile
+bun run dev
+```
 
-## Contents
+Open http://127.0.0.1:3001. Vite proxies `/api` to the web backend on loopback port 5001. The backend communicates with the radar service on port 5000. Use a separate development config for local HTTP cookies. No database or radar credentials belong in the frontend.
 
-- Web-based user interface components
-- Data visualization and interaction logic
-- Integration with TelcoSense backend APIs
-- Configuration and build scripts
+## Production
+
+The [VM updater](https://github.com/TelcoSense/telcosense-webapp-backend/blob/main/deploy/README.md) builds both public main branches and the pinned design submodule. The footer and maps show the frontend version from `package.json` and the live backend version from `/api/version`. The updater packages the frontend with `git archive` to append its seven-character Git revision. Local checkouts show `-dev`.
+
+For manual builds, run `bun run build` and serve only `dist` over HTTPS. Route `/api/` to the web backend before applying the fallback to `index.html` for Vue routes. See the backend deployment guide for the reverse proxy settings. The frontend build includes the design package fonts and their licenses. Run `bun audit` after dependency changes.
 
 ## License
 

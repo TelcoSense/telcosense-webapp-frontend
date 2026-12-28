@@ -5,8 +5,8 @@ import { api } from '@/api'
 import getSecureConfig from '@/cookies'
 import { useAuthStore } from '@/stores/auth'
 
-import { onClickOutside } from '@vueuse/core'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { X, ArrowUp, ArrowDown } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, shallowRef, reactive, ref } from 'vue'
 
 type LinkAccessType = 'basic' | 'full'
 type SortKey = 'username' | 'access' | 'admin'
@@ -34,17 +34,36 @@ const emit = defineEmits<{
 
 const auth = useAuthStore()
 
-const panelRef = ref<HTMLElement | null>(null)
-onClickOutside(panelRef, () => {
-  emit('close')
-})
+const panel = ref<HTMLDialogElement>()
+const confirmation = ref<HTMLDialogElement>()
+const password = ref('')
+const task = shallowRef<{
+  title: string
+  action: string
+  run: (password: string) => Promise<void>
+} | null>(null)
 
+function confirmTask(title: string, action: string, run: (password: string) => Promise<void>) {
+  if (saving.value) return
+  task.value = { title, action, run }
+  password.value = ''
+  confirmation.value?.showModal()
+}
+async function runTask() {
+  const operation = task.value
+  const secret = password.value
+  confirmation.value?.close()
+  await operation?.run(secret)
+}
 const users = ref<AdminUser[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 const success = ref('')
 const generatedPassword = ref('')
+const editorOpen = ref(false)
+const usernameInput = ref<HTMLInputElement>()
+const newUserButton = ref<HTMLButtonElement>()
 const editingUserId = ref<number | null>(null)
 const sortKey = ref<SortKey>('username')
 const sortDirection = ref<'asc' | 'desc'>('asc')
@@ -58,6 +77,13 @@ const form = reactive<UserForm>({
 })
 
 const isEditing = computed(() => editingUserId.value !== null)
+const access = computed<LinkAccessType | 'none'>({
+  get: () => (form.link_access ? form.link_access_type : 'none'),
+  set: (value) => {
+    form.link_access = value !== 'none'
+    if (value !== 'none') form.link_access_type = value
+  },
+})
 const submitLabel = computed(() => (isEditing.value ? 'Save changes' : 'Create user'))
 const sortedUsers = computed(() => {
   const accessRank = (user: AdminUser) => {
@@ -97,27 +123,6 @@ function toggleSort(key: SortKey) {
   sortDirection.value = 'asc'
 }
 
-function sortIndicator(key: SortKey) {
-  if (sortKey.value !== key) return ''
-  return sortDirection.value === 'asc' ? '↑' : '↓'
-}
-
-function orgColorClasses(org: string) {
-  const normalized = org.trim().toUpperCase()
-
-  if (normalized === 'BUT') {
-    return 'bg-cyan-500/15 text-cyan-100 ring-cyan-400/40'
-  }
-  if (normalized === 'CHMI') {
-    return 'bg-emerald-500/15 text-emerald-100 ring-emerald-400/40'
-  }
-  if (normalized === 'TELCOSENSE') {
-    return 'bg-amber-500/15 text-amber-100 ring-amber-400/40'
-  }
-
-  return 'bg-violet-500/15 text-violet-100 ring-violet-400/40'
-}
-
 function resetForm() {
   editingUserId.value = null
   form.username = ''
@@ -127,23 +132,38 @@ function resetForm() {
   form.is_admin = false
 }
 
-function startCreateUser() {
+function openEditor(user?: AdminUser) {
   resetForm()
+  if (user) {
+    editingUserId.value = user.id
+    form.username = user.username
+    form.org = user.org
+    form.link_access = user.link_access
+    form.link_access_type = user.link_access_type
+    form.is_admin = user.is_admin
+  }
   success.value = ''
   error.value = ''
   generatedPassword.value = ''
+  editorOpen.value = true
+  nextTick(() => usernameInput.value?.focus())
 }
 
-function setFormFromUser(user: AdminUser) {
-  editingUserId.value = user.id
-  form.username = user.username
-  form.org = user.org
-  form.link_access = user.link_access
-  form.link_access_type = user.link_access_type
-  form.is_admin = user.is_admin
-  success.value = ''
-  error.value = ''
-  generatedPassword.value = ''
+function closeEditor() {
+  const id = editingUserId.value
+  editorOpen.value = false
+  if (!saving.value) error.value = ''
+  resetForm()
+  nextTick(() => {
+    const opener = panel.value?.querySelector<HTMLButtonElement>(`[data-edit="${id}"]`)
+    const target = opener ?? newUserButton.value
+    target?.focus()
+  })
+}
+
+function cancelPanel(event: Event) {
+  if (saving.value || editorOpen.value) event.preventDefault()
+  if (editorOpen.value && !saving.value) closeEditor()
 }
 
 function buildPayload() {
@@ -178,7 +198,7 @@ async function loadUsers() {
   }
 }
 
-async function submitForm() {
+async function submitForm(admin_password: string) {
   if (saving.value) return
 
   saving.value = true
@@ -186,7 +206,7 @@ async function submitForm() {
   success.value = ''
   generatedPassword.value = ''
 
-  const payload = buildPayload()
+  const payload = { ...buildPayload(), admin_password }
 
   try {
     if (editingUserId.value === null) {
@@ -196,14 +216,14 @@ async function submitForm() {
         getSecureConfig(),
       )
       generatedPassword.value = res.data.generated_password ?? ''
-      success.value = 'User created'
+      success.value = `Created ${form.username}`
     } else {
       await api.patch(`/admin/users/${editingUserId.value}`, payload, getSecureConfig())
-      success.value = 'User updated'
+      success.value = `Updated ${form.username}`
     }
 
     await loadUsers()
-    resetForm()
+    closeEditor()
   } catch (err) {
     error.value = getErrorMessage(err, 'Failed to save user')
   } finally {
@@ -211,9 +231,8 @@ async function submitForm() {
   }
 }
 
-async function deleteUser(user: AdminUser) {
+async function deleteUser(user: AdminUser, admin_password: string) {
   if (user.id === auth.userId) return
-  if (!window.confirm(`Delete user "${user.username}"?`)) return
 
   saving.value = true
   error.value = ''
@@ -221,11 +240,8 @@ async function deleteUser(user: AdminUser) {
   generatedPassword.value = ''
 
   try {
-    await api.delete(`/admin/users/${user.id}`, getSecureConfig())
-    success.value = 'User deleted'
-    if (editingUserId.value === user.id) {
-      resetForm()
-    }
+    await api.delete(`/admin/users/${user.id}`, { ...getSecureConfig(), data: { admin_password } })
+    success.value = `Deleted ${user.username}`
     await loadUsers()
   } catch (err) {
     error.value = getErrorMessage(err, 'Failed to delete user')
@@ -234,9 +250,8 @@ async function deleteUser(user: AdminUser) {
   }
 }
 
-async function resetPassword(user: AdminUser) {
+async function resetPassword(user: AdminUser, admin_password: string) {
   if (saving.value) return
-  if (!window.confirm(`Reset password for "${user.username}"?`)) return
 
   saving.value = true
   error.value = ''
@@ -244,10 +259,15 @@ async function resetPassword(user: AdminUser) {
   generatedPassword.value = ''
 
   try {
-    const res = await api.post(`/admin/users/${user.id}/reset-password`, {}, getSecureConfig())
+    const res = await api.post(
+      `/admin/users/${user.id}/reset-password`,
+      { admin_password },
+      getSecureConfig(),
+    )
     generatedPassword.value = res.data.generated_password ?? ''
     success.value = `Password reset for ${user.username}`
-    await loadUsers()
+    if (user.id !== auth.userId) await loadUsers()
+    else success.value = 'Copy your new password and sign in again.'
   } catch (err) {
     error.value = getErrorMessage(err, 'Failed to reset password')
   } finally {
@@ -265,217 +285,414 @@ async function copyGeneratedPassword() {
   }
 }
 
+const columns = { username: 'User', access: 'Link access', admin: 'Role' } as const
 onMounted(async () => {
+  panel.value?.showModal()
   await loadUsers()
 })
+
+function clearConfirmation() {
+  password.value = ''
+  task.value = null
+}
 </script>
 
 <template>
-  <div
-    ref="panelRef"
-    class="absolute top-14 right-3 z-50 w-[min(94vw,64rem)] rounded-xl border border-gray-600 bg-gray-800/95 p-4 text-white shadow-2xl shadow-black/30 backdrop-blur-sm"
+  <dialog
+    class="admin panel"
+    :class="{ editing: editorOpen }"
+    ref="panel"
+    aria-labelledby="admin-title"
+    @close="emit('close')"
+    @cancel="cancelPanel"
+    @click.self="!saving && panel?.close()"
+    @keydown.esc.stop
   >
-    <div class="mb-3 flex border-b border-gray-600 pb-1.5 text-xs text-white md:text-sm">
-      <span>Admin panel</span>
-    </div>
-
-    <div class="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-      <div class="min-w-0">
-        <div class="mb-2 flex items-center justify-between">
-          <span class="text-sm">Users</span>
-          <button
-            class="cursor-pointer rounded-md border border-gray-500 px-2 py-1 text-xs transition hover:bg-gray-700"
-            @click="startCreateUser"
-          >
-            New user
-          </button>
-        </div>
-
-        <div class="max-h-[28rem] overflow-auto rounded-lg border border-gray-700">
-          <table class="min-w-full text-left text-sm">
-            <thead class="text-xs uppercase tracking-wide text-gray-300">
-              <tr>
-                <th class="sticky top-0 z-10 bg-gray-900/95 px-3 py-2 backdrop-blur-sm">
-                  <button class="cursor-pointer" @click="toggleSort('username')">
-                    User {{ sortIndicator('username') }}
-                  </button>
-                </th>
-                <th class="sticky top-0 z-10 bg-gray-900/95 px-3 py-2 backdrop-blur-sm">
-                  <button class="cursor-pointer" @click="toggleSort('access')">
-                    Link access {{ sortIndicator('access') }}
-                  </button>
-                </th>
-                <th class="sticky top-0 z-10 bg-gray-900/95 px-3 py-2 backdrop-blur-sm">
-                  <button class="cursor-pointer" @click="toggleSort('admin')">
-                    Flags {{ sortIndicator('admin') }}
-                  </button>
-                </th>
-                <th class="sticky top-0 z-10 bg-gray-900/95 px-3 py-2 text-right backdrop-blur-sm">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="loading">
-                <td colspan="4" class="px-3 py-4 text-center text-gray-400">Loading users...</td>
-              </tr>
-              <tr v-else-if="users.length === 0">
-                <td colspan="4" class="px-3 py-4 text-center text-gray-400">No users found</td>
-              </tr>
-              <tr
-                v-for="user in sortedUsers"
-                v-else
-                :key="user.id"
-                class="border-t border-gray-700/80 text-gray-100"
-              >
-                <td class="px-3 py-2 align-top">
-                  <div>{{ user.username }}</div>
-                  <div
-                    :class="[
-                      'mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] ring-1',
-                      orgColorClasses(user.org),
-                    ]"
-                  >
-                    {{ user.org }}
-                  </div>
-                </td>
-                <td class="px-3 py-2 align-top">
-                  <div>{{ user.link_access ? user.link_access_type : 'none' }}</div>
-                </td>
-                <td class="px-3 py-2 align-top">
-                  <span
-                    class="rounded-full px-2 py-0.5 text-xs"
-                    :class="user.is_admin ? 'bg-cyan-500/20 text-cyan-200' : 'bg-gray-700 text-gray-300'"
-                  >
-                    {{ user.is_admin ? 'admin' : 'user' }}
-                  </span>
-                </td>
-                <td class="px-3 py-2 align-top text-right">
-                  <div class="flex justify-end gap-x-2">
-                    <button
-                      class="cursor-pointer rounded-md border border-gray-500 px-2 py-1 text-xs transition hover:bg-gray-700"
-                      @click="setFormFromUser(user)"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      class="cursor-pointer rounded-md border border-cyan-500/60 px-2 py-1 text-xs text-cyan-100 transition hover:bg-cyan-500/15 disabled:cursor-not-allowed disabled:opacity-40"
-                      :disabled="saving"
-                      @click="resetPassword(user)"
-                    >
-                      Reset password
-                    </button>
-                    <button
-                      class="cursor-pointer rounded-md border border-red-500/60 px-2 py-1 text-xs text-red-200 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-40"
-                      :disabled="user.id === auth.userId || saving"
-                      @click="deleteUser(user)"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <div class="stack content">
+      <div class="row heading">
+        <h2 id="admin-title">
+          {{ editorOpen ? (isEditing ? 'Edit user' : 'New user') : 'Manage users' }}
+        </h2>
+        <button
+          v-if="!editorOpen"
+          class="button primary"
+          ref="newUserButton"
+          :disabled="saving"
+          @click="openEditor()"
+        >
+          New user
+        </button>
+        <button
+          class="button ghost close"
+          :disabled="saving"
+          @click="panel?.close()"
+          aria-label="Close admin panel"
+        >
+          <X :size="18" />
+        </button>
       </div>
-
-      <div class="rounded-lg border border-gray-700 bg-gray-900/60 p-3">
-        <div class="mb-3 flex items-center justify-between">
-          <span class="text-sm">
-            {{ isEditing ? 'Edit User' : 'Create User' }}
-          </span>
-          <button
-            v-if="isEditing"
-            class="cursor-pointer text-xs text-gray-300 hover:text-white"
-            @click="resetForm"
-          >
-            Cancel edit
+      <div v-if="generatedPassword" class="password row">
+        <span>Generated password</span>
+        <code>{{ generatedPassword }}</code>
+        <button class="button" @click="copyGeneratedPassword">Copy</button>
+        <button class="button ghost" @click="generatedPassword = ''">Dismiss</button>
+      </div>
+      <p v-if="error" role="alert" class="notice" data-state="danger">{{ error }}</p>
+      <p v-if="success" role="status" class="notice" data-state="success">{{ success }}</p>
+      <div v-if="!editorOpen" class="table-wrap">
+        <table class="data-table compact" aria-label="Users">
+          <thead>
+            <tr>
+              <th
+                v-for="(label, key) in columns"
+                :key="key"
+                scope="col"
+                :aria-sort="
+                  sortKey !== key ? 'none' : sortDirection === 'asc' ? 'ascending' : 'descending'
+                "
+              >
+                <button @click="toggleSort(key)" class="sort">
+                  {{ label }}
+                  <component
+                    v-if="sortKey === key"
+                    :is="sortDirection === 'asc' ? ArrowUp : ArrowDown"
+                    :size="13"
+                  />
+                </button>
+              </th>
+              <th scope="col" class="action-heading">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="loading && !users.length">
+              <td class="table-message" colspan="4">Loading users…</td>
+            </tr>
+            <tr v-else-if="!users.length">
+              <td class="table-message" colspan="4">
+                <button v-if="error" class="button" @click="loadUsers">Retry</button>
+                <span v-else>No users yet</span>
+              </td>
+            </tr>
+            <tr v-for="user in sortedUsers" :key="user.id">
+              <td class="identity">
+                <span>{{ user.username }}</span>
+                <span v-if="user.id === auth.userId" class="you">You</span>
+                <div class="caption">{{ user.org }}</div>
+              </td>
+              <td>
+                {{
+                  !user.link_access ? 'None' : user.link_access_type === 'basic' ? 'Basic' : 'Full'
+                }}
+              </td>
+              <td>{{ user.is_admin ? 'Admin' : 'User' }}</td>
+              <td class="actions">
+                <div class="row" role="group" :aria-label="'Actions for ' + user.username">
+                  <button
+                    class="button ghost"
+                    :data-edit="user.id"
+                    :disabled="saving"
+                    @click="openEditor(user)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="button ghost"
+                    :disabled="saving"
+                    @click="
+                      confirmTask(
+                        'Reset password for ' + user.username + '?',
+                        'Reset password',
+                        (pw) => resetPassword(user, pw),
+                      )
+                    "
+                  >
+                    Reset password
+                  </button>
+                  <button
+                    class="button ghost danger"
+                    :disabled="user.id === auth.userId || saving"
+                    @click="
+                      confirmTask('Delete ' + user.username + '?', 'Delete user', (pw) =>
+                        deleteUser(user, pw),
+                      )
+                    "
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <form
+        v-else
+        class="stack"
+        @submit.prevent="
+          confirmTask(
+            (isEditing ? 'Save changes to ' : 'Create user ') + form.username.trim() + '?',
+            submitLabel,
+            submitForm,
+          )
+        "
+      >
+        <label class="field"
+          >Username
+          <input
+            ref="usernameInput"
+            class="input"
+            v-model.trim="form.username"
+            required
+            maxlength="255"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </label>
+        <label class="field"
+          >Organization
+          <input class="input" v-model.trim="form.org" required maxlength="10" autocomplete="off" />
+        </label>
+        <label class="field"
+          >Link access
+          <select class="input" v-model="access">
+            <option value="none">None</option>
+            <option value="basic">Basic</option>
+            <option value="full">Full</option>
+          </select>
+        </label>
+        <label class="field"
+          >Role
+          <select class="input" v-model="form.is_admin" :disabled="editingUserId === auth.userId">
+            <option :value="false">User</option>
+            <option :value="true">Administrator</option>
+          </select>
+        </label>
+        <div class="row buttons">
+          <button type="button" class="button" :disabled="saving" @click="closeEditor">
+            Cancel
+          </button>
+          <button type="submit" class="button primary" :disabled="saving">
+            {{ saving ? 'Saving…' : submitLabel }}
           </button>
         </div>
-
-        <div v-if="error" class="mb-3 rounded-md border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs text-red-100">
-          {{ error }}
-        </div>
-        <div
-          v-if="success"
-          class="mb-3 rounded-md border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100"
-        >
-          {{ success }}
-        </div>
-        <div
-          v-if="generatedPassword"
-          class="mb-3 rounded-md border border-cyan-400/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100"
-        >
-          <div class="mb-1">Generated password</div>
-          <div class="break-all font-mono text-[11px]">{{ generatedPassword }}</div>
-          <div class="mt-2 flex gap-2">
-            <button
-              type="button"
-              class="cursor-pointer rounded-md border border-cyan-400/50 px-2 py-1 text-[11px] transition hover:bg-cyan-500/15"
-              @click="copyGeneratedPassword"
-            >
-              Copy
-            </button>
-          </div>
-        </div>
-
-        <form class="space-y-3" @submit.prevent="submitForm">
-          <div>
-            <label class="mb-1 block text-xs text-gray-300">Username</label>
-            <input
-              v-model="form.username"
-              type="text"
-              class="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm outline-none focus:border-cyan-500"
-              required
-            />
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs text-gray-300">Org</label>
-            <input
-              v-model="form.org"
-              type="text"
-              class="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm outline-none focus:border-cyan-500"
-              required
-            />
-          </div>
-
-          <div>
-            <label class="mb-1 block text-xs text-gray-300">Link access type</label>
-            <select
-              v-model="form.link_access_type"
-              class="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm outline-none focus:border-cyan-500"
-            >
-              <option value="full">full</option>
-              <option value="basic">basic</option>
-            </select>
-          </div>
-
-          <div class="space-y-2 rounded-md border border-gray-700 bg-gray-800/60 p-3 text-sm">
-            <label class="flex items-center gap-x-2">
-              <input v-model="form.link_access" type="checkbox" />
-              <span>Link access</span>
-            </label>
-            <label class="flex items-center gap-x-2">
-              <input
-                v-model="form.is_admin"
-                type="checkbox"
-                :disabled="editingUserId === auth.userId"
-              />
-              <span>Admin</span>
-            </label>
-          </div>
-
+      </form>
+    </div>
+    <dialog
+      class="panel"
+      ref="confirmation"
+      aria-labelledby="confirm-title"
+      @close="clearConfirmation"
+    >
+      <form class="stack" @submit.prevent="runTask">
+        <h3 id="confirm-title">{{ task?.title }}</h3>
+        <label class="field"
+          >Your administrator password
+          <input
+            class="input"
+            type="password"
+            autofocus
+            autocomplete="current-password"
+            v-model="password"
+            required
+          />
+        </label>
+        <div class="row buttons">
+          <button type="button" class="button" @click="confirmation?.close()">Cancel</button>
           <button
             type="submit"
-            class="w-full cursor-pointer rounded-md bg-cyan-600 px-3 py-2 text-sm text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-60"
-            :disabled="saving"
+            class="button primary"
+            :class="{ destructive: task?.action === 'Delete user' }"
           >
-            {{ saving ? 'Saving...' : submitLabel }}
+            {{ task?.action }}
           </button>
-        </form>
-      </div>
-    </div>
-  </div>
+        </div>
+      </form>
+    </dialog>
+  </dialog>
 </template>
+<style scoped>
+dialog {
+  margin: auto;
+  padding: var(--s4);
+  color: var(--text);
+  font-size: var(--ui-size);
+  width: min(94vw, 24rem);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--surface-inset) 70%, transparent);
+}
+.admin {
+  padding: 0;
+  --control: var(--s6);
+}
+.admin:not(.editing) {
+  width: min(96vw, 46rem);
+}
+.content {
+  padding: var(--s4);
+  gap: var(--s3);
+}
+.heading,
+.buttons,
+.password {
+  gap: var(--s2);
+}
+.heading {
+  flex-wrap: nowrap;
+}
+h2,
+h3 {
+  font-size: var(--h4-size);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+h2 {
+  margin-right: auto;
+}
+.close {
+  padding: 0;
+  width: var(--control);
+  color: var(--muted);
+}
+.button,
+.input {
+  min-height: var(--control);
+  padding-block: var(--s1);
+  font-size: var(--ui-size);
+}
+.buttons {
+  justify-content: flex-end;
+}
+.table-wrap {
+  max-height: 65dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.data-table {
+  font-size: var(--ui-size);
+}
+.data-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-inset);
+  color: var(--muted);
+  font-size: var(--caption-size);
+  z-index: 1;
+}
+.sort {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--s5);
+}
+.identity {
+  white-space: normal;
+  width: 35%;
+  font-weight: 500;
+}
+.caption,
+.you {
+  color: var(--muted);
+  font-size: var(--caption-size);
+  font-weight: 400;
+}
+.you {
+  margin-left: var(--s2);
+  color: var(--accent);
+}
+.actions {
+  width: 1%;
+}
+.action-heading {
+  text-align: left;
+  text-indent: var(--s2);
+}
+.actions .row {
+  flex-wrap: nowrap;
+  gap: var(--s1);
+}
+.actions .button {
+  padding-inline: var(--s2);
+  font-size: var(--caption-size);
+  color: var(--link);
+}
+.actions .danger {
+  color: var(--danger);
+}
+.actions .button:disabled {
+  color: var(--disabled-text);
+  background: transparent;
+  border-color: transparent;
+}
+.destructive {
+  --action: var(--danger);
+  --action-hover: color-mix(in srgb, var(--danger) 80%, white);
+  --action-pressed: var(--danger);
+}
+.password code {
+  padding: var(--s2);
+  background: var(--surface-inset);
+  border-radius: var(--radius-sm);
+}
+@media (pointer: coarse) {
+  .admin {
+    --control: var(--row);
+  }
+  .input {
+    font-size: var(--body-size);
+  }
+}
+@media (max-width: 650px) {
+  .content {
+    padding: var(--s3);
+  }
+  .data-table,
+  thead,
+  tbody {
+    display: block;
+  }
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem 3.5rem;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .data-table :is(th, td) {
+    display: grid;
+    align-items: center;
+    width: auto;
+    height: auto;
+    border: 0;
+    padding-inline: var(--s2);
+  }
+  .data-table .action-heading {
+    display: none;
+  }
+  .actions,
+  .table-message {
+    grid-column: 1 / -1;
+  }
+  .data-table .actions {
+    padding: 0;
+  }
+  .actions .row {
+    justify-content: space-between;
+  }
+  .password code {
+    width: 100%;
+  }
+}
+</style>

@@ -104,55 +104,55 @@ watch(
 
 <template>
   <div v-if="!links.loading && links.hasLinks"
-    class="absolute top-14 left-15 z-20 flex flex-col rounded-md text-xs text-white md:text-sm" :class="{
-      'w-[250] border border-gray-600 bg-gray-800 p-2  md:w-[300px]':
+    class="link-filter absolute z-20 flex flex-col  text-xs text-ink md:text-sm" :class="{
+      ' border border-line bg-panel p-2  ':
         config.linkFilterVisible,
     }">
     <div v-if="config.linkFilterVisible">
-      <div class="w-full border-b border-gray-600 pb-1.5 text-white">Link filter</div>
+      <div class="w-full border-b border-line pb-1.5 text-ink">Link filter</div>
       <!-- length filter -->
       <div class="py-2">
         <div class="flex justify-between">
-          <label class="text-white">Length (m)</label>
-          <button @click="links.resetLengthFilter" class="cursor-pointer text-red-300 hover:underline">
+          <label class="text-ink">Length (m)</label>
+          <button @click="links.resetLengthFilter" class="cursor-pointer text-error hover:underline">
             Reset
           </button>
         </div>
         <div class="mt-1 flex justify-between">
           <div class="flex py-1">
-            <span class="mr-1 py-1 text-white">Min</span>
+            <span class="mr-1 py-1 text-ink">Min</span>
             <input type="number" v-model.number="links.minDistance"
-              class="w-16 rounded-md bg-gray-700 p-1 text-white focus:outline-none" min="0" />
+              class="w-16  bg-field p-1 text-ink " min="0" />
           </div>
           <div class="flex py-1">
-            <span class="mr-1 py-1 text-white">Max</span>
+            <span class="mr-1 py-1 text-ink">Max</span>
             <input type="number" v-model.number="links.maxDistance"
-              class="w-16 rounded-md bg-gray-700 p-1 text-white focus:outline-none" min="0" />
+              class="w-16  bg-field p-1 text-ink " min="0" />
           </div>
         </div>
       </div>
       <!-- freq filter-->
       <div class="py-2">
         <div class="flex justify-between">
-          <label class="text-white">Frequency (GHz)</label>
-          <button @click="links.resetFrequencyFilter" class="cursor-pointer text-red-300 hover:underline">
+          <label class="text-ink">Frequency (GHz)</label>
+          <button @click="links.resetFrequencyFilter" class="cursor-pointer text-error hover:underline">
             Reset
           </button>
         </div>
         <div class="mt-1 flex justify-between">
           <div class="flex py-1">
-            <span class="mr-1 py-1 text-white">Min</span>
+            <span class="mr-1 py-1 text-ink">Min</span>
             <input type="number" :value="links.minFrequency / 1000" @input="
               (e) =>
                 (links.minFrequency = parseFloat((e.target as HTMLInputElement).value) * 1000)
-            " class="w-16 rounded-md bg-gray-700 p-1 text-white focus:outline-none" min="0" />
+            " class="w-16  bg-field p-1 text-ink " min="0" />
           </div>
           <div class="flex py-1">
-            <span class="mr-1 py-1 text-white">Max</span>
+            <span class="mr-1 py-1 text-ink">Max</span>
             <input type="number" :value="links.maxFrequency / 1000" @input="
               (e) =>
                 (links.maxFrequency = parseFloat((e.target as HTMLInputElement).value) * 1000)
-            " class="w-16 rounded-md bg-gray-700 p-1 text-white focus:outline-none" min="0" />
+            " class="w-16  bg-field p-1 text-ink " min="0" />
           </div>
         </div>
       </div>
@@ -167,22 +167,22 @@ watch(
       <!-- by IDs -->
       <div class="hidden py-2 md:block">
         <div class="flex justify-between">
-          <label class="text-white">Filter by link IDs</label>
-          <button @click="links.resetManualIdFilter" class="cursor-pointer text-red-300 hover:underline">
+          <label class="text-ink">Filter by link IDs</label>
+          <button @click="links.resetManualIdFilter" class="cursor-pointer text-error hover:underline">
             Reset
           </button>
         </div>
         <input type="text" v-model="links.manualIdFilterInput"
           @change="links.applyManualIdFilter(links.manualIdFilterInput)" placeholder="e.g. 101, 204, 350"
-          class="mt-1 w-full rounded-md bg-gray-700 p-1 text-white focus:outline-none" />
+          class="mt-1 w-full  bg-field p-1 text-ink " />
       </div>
       <!-- by IDs end -->
 
       <!-- actual groups and techs -->
-      <div class="mb-2 flex h-[200px] flex-col gap-3 overflow-y-auto rounded-md border border-gray-600 p-2 md:h-[306px]"
+      <div class="mb-2 flex h-[200px] flex-col gap-3 overflow-y-auto  border border-line p-2 md:h-[306px]"
         style="scrollbar-gutter: stable; will-change: transform">
         <div v-for="(techs, group) in links.groupedLinksByMappingAndTechnology" :key="group"
-          class="rounded-md border border-gray-600 bg-gray-700 p-2">
+          class=" border border-line bg-field p-2">
           <div class="flex items-center justify-between">
             <label class="flex cursor-pointer items-center">
               <input type="checkbox" class="mr-2" :checked="isGroupChecked(group)"
@@ -191,7 +191,7 @@ watch(
             </label>
 
             <button type="button" @click="collapsedGroups[group] = !collapsedGroups[group]"
-              class="cursor-pointer text-gray-200 select-none hover:text-white" title="Toggle group">
+              class="cursor-pointer text-ink select-none hover:text-ink" title="Toggle group">
               ({{ Object.values(techs).flat().length }})
               <span v-if="collapsedGroups[group]">▼</span>
               <span v-else>▲</span>
@@ -209,20 +209,20 @@ watch(
       <!-- link table toggle -->
       <div class="4 mb-2 hidden flex-col gap-3 md:flex">
         <button @click="links.showLinkTable = !links.showLinkTable" :class="[
-          'cursor-pointer rounded  px-3 py-1 text-white  hover:opacity-100',
+          'cursor-pointer   px-3 py-1 text-ink  hover:opacity-100',
           links.showLinkTable
-            ? 'bg-cyan-600  enabled:hover:bg-cyan-700'
-            : 'bg-gray-600  enabled:hover:bg-gray-700',
+            ? 'button primary  enabled:hover:bg-highlight'
+            : 'bg-field  enabled:hover:bg-highlight',
         ]">
           Show link table
         </button>
       </div>
       <div>
         Showing
-        <span class="font-chivo text-cyan-300">{{ links.filteredLinks.length }}/{{ links.links.length }}</span>
+        <span class="font-chivo text-notice">{{ links.filteredLinks.length }} of {{ links.links.length }}</span>
         links
       </div>
-      <button @click="links.resetAllFilters" class="cursor-pointer text-red-300 hover:underline">
+      <button @click="links.resetAllFilters" class="cursor-pointer text-error hover:underline">
         Reset all filters
       </button>
     </div>

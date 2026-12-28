@@ -130,7 +130,6 @@ export const useLinksStore = defineStore('links', {
       maxFrequency: saved.maxFrequency ?? 100000,
 
       showLinkTable: false,
-      linkFilterVisible: true,
 
       manualIdFilterInput: saved.manualIdFilterInput ?? '',
       filteredIds: saved.filteredIds ?? [],

@@ -1,74 +1,550 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Chivo+Mono&display=swap');
-@import 'tailwindcss';
+@import 'tailwindcss' source('../');
+@import '@telcosense/design/styles.css' layer(components);
 
-@theme {
-  --font-inter: 'Inter', sans-serif;
-  --font-chivo: 'Chivo Mono', monospace;
+/* The shared container supplies page gutters at each breakpoint. */
+@source not inline("container");
+
+@theme inline {
+  --font-inter: var(--font-sans);
+  --font-chivo: var(--font-mono);
+  --color-panel: var(--surface);
+  --color-field: var(--surface-inset);
+  --color-control: var(--border-control);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-secondary: var(--muted);
+  --color-highlight: var(--hover);
+  --color-pressed: var(--selected);
+  --color-notice: var(--accent);
+  --color-error: var(--danger);
 }
 
-@layer components {
-  .menu-btn {
-    @apply cursor-pointer rounded-md border border-white/20 bg-gray-800/65 p-1 text-white backdrop-blur-sm;
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+input {
+  accent-color: var(--accent);
+}
+a,
+button,
+input,
+select {
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.notice[data-state='danger'] {
+  border-color: var(--danger);
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-motion-preview]),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
+}
 
-  .menu-btn-top {
-    @apply cursor-pointer bg-gray-800/65 px-3 text-sm text-white backdrop-blur-sm;
+.map-shell,
+.sign-in {
+  --radius: 6px;
+  --radius-sm: 4px;
+  --ui-size: 0.8125rem;
+}
+.map-shell {
+  --product: var(--rain);
+  --edge: var(--s3);
+  --bottom: calc(20px + env(safe-area-inset-bottom));
+  --tool-size: var(--row);
+  --panel-top: calc(var(--bar) + var(--edge));
+  --plot-room: 192px;
+  --band-height: var(--s5);
+  --muted: color-mix(in srgb, var(--text) 25%, #b8c0ce);
+  --selected: color-mix(in srgb, var(--surface-inset) 78%, var(--product));
+  --hover: #36434a;
+  --bar: calc(var(--app-header) - var(--s2));
+  overflow: hidden;
+}
+.map-shell :is(.panel, .playback, .timezone, .legend, .map-plots, .link-table, .link-filter) {
+  border-radius: var(--radius);
+}
+.map-shell :is(button, input:not([type='checkbox'], [type='range']), select) {
+  border-radius: var(--radius-sm);
+}
+.map-shell .map-tools button,
+.map-header .profile > .ghost {
+  border-radius: var(--radius);
+}
+.map-shell[data-product='temp'] {
+  --product: var(--temp);
+}
+.map-shell.immersive {
+  --bar: 0px;
+}
+.map-stage {
+  position: absolute;
+  inset: 0;
+}
+.map-header {
+  --product: var(--text);
+  --selected: var(--surface-inset);
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding-inline: var(--s4);
+  z-index: 60;
+}
+.map-header > * {
+  pointer-events: auto;
+}
+/* The original map titles used the regular Inter face with browser-synthesized semibold. */
+@font-face {
+  font-family: 'Inter';
+  src: url('./Inter-Regular-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+.map-product {
+  margin-right: auto;
+  min-height: var(--control);
+  font-family: 'Inter', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: #000;
+}
+.map-shell .leaflet-control-attribution {
+  color: #000;
+  -webkit-text-stroke: 2px #fff;
+  paint-order: stroke fill;
+}
+.map-shell .map-product:not(:disabled):hover {
+  background: transparent;
+}
+.map-period {
+  display: flex;
+  align-items: stretch;
+}
+.map-period button,
+.map-tools button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-control);
+  font-size: var(--ui-size);
+}
+.map-period button {
+  padding: var(--s1) var(--s3);
+  min-height: var(--control);
+}
+.map-shell .map-period button[aria-pressed='true']:not(:focus-visible) {
+  background: var(--text);
+  color: var(--surface-inset);
+  outline-color: transparent;
+}
+.map-shell .map-period button:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.map-shell .map-period button + button {
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.map-tools {
+  display: grid;
+  position: absolute;
+  top: var(--panel-top);
+  left: var(--edge);
+  gap: var(--s1);
+  max-height: calc(100dvh - var(--panel-top) - var(--s5));
+  grid-auto-rows: var(--tool-size);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  z-index: 20;
+}
+.map-tools.secondary {
+  left: calc(50% + var(--s3));
+}
+.map-tools button {
+  width: var(--tool-size);
+  height: var(--tool-size);
+  outline-offset: -2px;
+  display: grid;
+  place-items: center;
+}
+.map-tools svg {
+  width: 21px;
+  height: 21px;
+}
+@media (hover: hover) {
+  .map-shell button:not(:disabled, .primary):hover {
+    background: var(--hover);
   }
-
-  /* Only show hover if device supports it */
-  body:not(.no-hover) .menu-btn:hover,
-  body:not(.no-hover) .menu-btn:focus-visible {
-    @apply border-blue-200/60 bg-gray-800/80 text-blue-200;
+}
+.map-shell button:not(.series-key):is([aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--product);
+  background: var(--selected);
+  outline: 1px solid var(--product);
+  outline-offset: -2px;
+}
+.map-shell button:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.map-header .profile > .ghost {
+  padding: var(--s2);
+  background: var(--surface);
+  border-color: var(--border-control);
+}
+.profile {
+  position: relative;
+}
+.profile-menu {
+  position: absolute;
+  top: calc(100% + var(--s3));
+  right: 0;
+  width: min(18rem, 94vw);
+  overflow: auto;
+  max-height: calc(100dvh - var(--bar) - var(--s5) - env(safe-area-inset-bottom));
+  font-size: var(--ui-size);
+}
+.profile-menu input {
+  margin-left: auto;
+}
+.layer-switcher,
+.map-shell .link-filter,
+.map-shell .link-table,
+.map-shell .legend {
+  position: absolute;
+  top: var(--panel-top);
+  max-height: calc(100dvh - var(--panel-top) - var(--s5) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.layer-switcher,
+.link-filter {
+  left: calc(var(--tool-size) + 2 * var(--edge));
+  width: min(19rem, 100vw - var(--tool-size) - 3 * var(--edge));
+  z-index: 40;
+}
+.layer-switcher.secondary {
+  left: calc(50% + var(--tool-size) + 2 * var(--edge));
+}
+.layer-switcher h4 {
+  margin-block: var(--s4) var(--s2);
+}
+.layer-switcher button {
+  font-weight: 450;
+  width: 100%;
+  justify-content: space-between;
+  margin-block: var(--s1);
+}
+.link-table {
+  left: 24rem;
+  max-width: calc(100% - 25rem);
+  z-index: 45;
+}
+.link-filter input:not([type='checkbox']),
+.link-table input[type='text'] {
+  padding: var(--s1);
+  min-height: var(--control);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-control);
+}
+.map-shell .legend {
+  z-index: 10;
+  --scale-height: calc(100dvh - var(--panel-top) - var(--bottom) - var(--plot-room) - 52px);
+  display: grid;
+  gap: var(--s2);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: var(--s2);
+  font-size: var(--caption-size);
+  text-align: center;
+  line-height: 1;
+  user-select: none;
+}
+.legend .scale {
+  display: flex;
+  flex-direction: column-reverse;
+  height: min(max(128px, var(--scale-height)), var(--bands) * var(--band-height));
+}
+.legend .band {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 0;
+}
+.legend .band i {
+  width: 10px;
+  height: 100%;
+}
+.legend .band span {
+  min-width: 3ch;
+  text-align: right;
+}
+.legend-units {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.legend:not(.reflectivity) .legend-units {
+  justify-content: center;
+}
+.map-shell .playback {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--edge));
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: var(--ui-size);
+  z-index: 15;
+}
+.playback.expanded {
+  width: 26rem;
+  padding: var(--s2) var(--s3);
+}
+.map-shell.split .playback {
+  left: 25%;
+  max-width: calc(50% - 2 * var(--edge));
+}
+.map-shell.split .playback.secondary {
+  left: 75%;
+}
+.map-shell .map-plots {
+  --offset: var(--bottom);
+  position: absolute;
+  bottom: var(--offset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  width: min(1000px, 100% - var(--edge) * 2);
+  max-height: calc(100dvh - var(--panel-top) - var(--offset));
+  padding: var(--s2);
+  z-index: 25;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--caption-size);
+  border: 1px solid var(--border-control);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 768px) and (min-height: 520px) {
+  .map-shell .map-plots {
+    width: min(1000px, 100% - 196px);
+    --offset: calc(var(--bottom) + 52px);
   }
-
-  /* Active/toggle states (works on all devices) */
-  .menu-btn:active,
-  .menu-btn.active {
-    @apply border-blue-300/70 bg-gray-900/85 text-blue-200;
+  .map-shell:has(.playback.expanded) .map-plots:not(.enlarged) {
+    --offset: calc(var(--bottom) + var(--plot-room));
   }
-
-  /* Only show hover if device supports it */
-  body:not(.no-hover) .menu-btn-top:hover,
-  body:not(.no-hover) .menu-btn-top:focus-visible {
-    @apply border-blue-400/60 bg-gray-800/80 text-blue-200;
+}
+.map-shell .map-plots.enlarged {
+  width: calc(100% - var(--edge) * 2);
+  height: calc(100dvh - var(--panel-top) - var(--bottom));
+  --offset: var(--bottom);
+  z-index: 50;
+}
+.map-shell .map-tools button:focus-visible {
+  outline-offset: -3px;
+}
+.map-shell .leaflet-container {
+  cursor: default;
+  background: var(--text);
+  font-family: var(--font-sans);
+}
+.map-shell .leaflet-tooltip {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-family: var(--font-sans);
+}
+.map-shell .leaflet-control-attribution.leaflet-control {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: var(--caption-size);
+}
+.map-shell .leaflet-control-attribution a {
+  color: inherit;
+}
+.map-shell .leaflet-tooltip::before {
+  display: none;
+}
+.map-shell .leaflet-image-layer {
+  image-rendering: pixelated;
+}
+@media (max-width: 1030px) {
+  .map-header {
+    gap: var(--s2);
+    padding-inline: var(--s2);
   }
-
-  .menu-btn-orange {
-    @apply cursor-pointer rounded-md border border-white/20 bg-gray-800/65 p-1 text-white backdrop-blur-sm;
+}
+@media (max-width: 900px) {
+  .link-table {
+    inset-inline: var(--s3);
+    max-width: calc(100% - var(--s5));
   }
+}
 
-  .menu-btn-top-orange {
-    @apply cursor-pointer bg-gray-800/65 px-3 text-sm text-white backdrop-blur-sm;
+@media (pointer: coarse) {
+  .map-shell {
+    --tool-size: 44px;
+    --control: 40px;
   }
-
-  body:not(.no-hover) .menu-btn-orange:hover,
-  body:not(.no-hover) .menu-btn-orange:focus-visible {
-    @apply border-orange-300/60 bg-gray-800/80 text-orange-300;
+  .map-shell:not(.immersive) {
+    --bar: 52px;
   }
-
-  .menu-btn-orange:active,
-  .menu-btn-orange.active {
-    @apply border-orange-400/70 bg-gray-900/85 text-orange-300;
+}
+@media (max-width: 767px), (max-height: 519px) {
+  .map-shell {
+    --edge: var(--s2);
+    --band-height: 17px;
+    --bottom: calc(var(--s5) + env(safe-area-inset-bottom));
   }
-
-  body:not(.no-hover) .menu-btn-top-orange:hover,
-  body:not(.no-hover) .menu-btn-top-orange:focus-visible {
-    @apply border-orange-400/60 bg-gray-800/80 text-orange-300;
+  .map-tools {
+    top: var(--bar);
   }
-
-  .menu-btn-top-orange:active,
-  .menu-btn-top-orange.active {
-    @apply border-orange-500/70 bg-gray-900/85 text-orange-300;
+  .map-header .profile > .ghost {
+    width: var(--control);
+    height: var(--control);
+    padding: 0;
   }
-
-  /* Active/toggle states (works on all devices) */
-  .menu-btn-top:active,
-  .menu-btn-top.active {
-    @apply border-blue-500/70 bg-gray-900/85 text-blue-200;
+  .map-header .timezone {
+    gap: var(--s1);
   }
+  .map-shell .layer-switcher {
+    padding: var(--s3);
+  }
+  .map-shell .playback {
+    font-size: var(--caption-size);
+  }
+  .map-shell .playback.expanded {
+    padding: var(--s2);
+  }
+  .map-shell .leaflet-tooltip {
+    width: max-content;
+    max-width: min(16rem, 100vw - var(--s6));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .map-shell .link-table > div:first-child {
+    flex-wrap: wrap;
+  }
+  .map-shell .link-table input[type='text'] {
+    width: 100%;
+  }
+  .map-shell .link-filter,
+  .map-shell .link-table {
+    padding: var(--s2);
+  }
+}
+@media (min-width: 560px) and (max-width: 620px) {
+  .map-header {
+    gap: var(--s1);
+  }
+  .map-shell .map-header .timezone,
+  .map-shell .map-header .map-period button {
+    padding-inline: var(--s1);
+  }
+}
+@media (max-width: 559px) {
+  .map-shell:not(.immersive) {
+    --bar: 96px;
+  }
+  .map-header {
+    padding-bottom: 44px;
+  }
+}
+@media (max-width: 355px) {
+  .map-header {
+    gap: var(--s1);
+  }
+}
+@media (min-width: 480px) and (max-height: 519px) {
+  .map-shell:not(.split) {
+    --plot-room: 0px;
+  }
+  .map-shell:not(.split) .playback {
+    max-width: calc(100% - 196px);
+  }
+  .map-shell:not(.split) .map-plots:not(.enlarged) {
+    width: calc(100% - 136px);
+  }
+  .map-shell .map-tools {
+    gap: 3px;
+  }
+}
+@media (max-height: 510px) {
+  .map-shell .legend:not(.temperature-legend) {
+    font-size: 11px;
+  }
+}
 
-  .blurred-bg {
-    @apply bg-gray-800/60 backdrop-blur-xs;
+.map-shell .layer-switcher .button,
+.map-shell .profile-menu :is(.button, .text-sm, label),
+.map-shell .leaflet-tooltip > div {
+  font-size: var(--ui-size);
+}
+.map-shell .layer-switcher h3 {
+  font-size: var(--body-size);
+}
+.map-shell .layer-switcher .button:disabled {
+  color: var(--muted);
+  opacity: 1;
+  background: var(--surface);
+  border-color: var(--border);
+}
+.map-shell .profile-menu label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: var(--s6);
+}
+.map-shell .profile-menu input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: none) {
+  .map-shell .leaflet-tooltip:not(.click-tooltip) {
+    display: none;
+  }
+}
+@media (max-width: 767px), (max-height: 519px) {
+  .map-shell .layer-switcher h4 {
+    margin-block: var(--s2) var(--s1);
+  }
+  .map-shell .layer-switcher .button {
+    min-height: var(--tool-size);
+  }
+}
+
+@media (max-width: 470px) {
+  .map-shell {
+    --bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 350px) {
+  .map-shell .leaflet-control-attribution.leaflet-control {
+    font-size: 0.6875rem;
   }
 }

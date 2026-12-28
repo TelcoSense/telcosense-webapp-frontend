@@ -35,7 +35,8 @@ export const useCmlDataStore = defineStore('cmlData', {
       cmlId: string,
       ipA: string,
       ipB: string,
-      tech: string
+      tech: string,
+      select = true,
     ) {
       if (!start || !stop) return
       this.loading = true
@@ -88,7 +89,7 @@ export const useCmlDataStore = defineStore('cmlData', {
         })
 
         this.cmlMeta.set(cmlId, { ipA, ipB, tech })
-        this.selectCml(cmlId)
+        if (select) this.selectCml(cmlId)
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Unknown error'
         console.error(err)
@@ -100,7 +101,8 @@ export const useCmlDataStore = defineStore('cmlData', {
     async fetchCmlDataPublic(
       start: string | null,
       stop: string | null,
-      cmlId: string
+      cmlId: string,
+      select = true,
     ) {
       if (!start || !stop) return
 
@@ -146,7 +148,7 @@ export const useCmlDataStore = defineStore('cmlData', {
           tempPredB: makeSeries(temp_pred_b, temp_pred_time),
         })
 
-        this.selectCml(cmlId)
+        if (select) this.selectCml(cmlId)
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Unknown error'
         console.error(err)
@@ -163,9 +165,9 @@ export const useCmlDataStore = defineStore('cmlData', {
           const meta = this.cmlMeta.get(cmlId)
           if (meta) {
             const { ipA, ipB, tech } = meta
-            await this.fetchCmlData(start, stop, cmlId, ipA, ipB, tech)
+            await this.fetchCmlData(start, stop, cmlId, ipA, ipB, tech, false)
           } else {
-            console.warn(`Missing metadata for CML ID: ${cmlId}`)
+            await this.fetchCmlDataPublic(start, stop, cmlId, false)
           }
         }
       } catch (err) {

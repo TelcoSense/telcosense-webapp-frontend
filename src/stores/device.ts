@@ -1,11 +1,19 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export const useDeviceStore = defineStore('device', () => {
-  const isMobile = ref(false)
+  const width = ref(window.innerWidth)
+  const height = ref(window.innerHeight)
+  const isMobile = computed(() => width.value < 768 || height.value < 520)
+  const initialZoom = computed(() => {
+    if (width.value >= 1240 && height.value >= 720) return 8
+    if (width.value >= 620 && height.value >= 370) return 7
+    return 6
+  })
 
   function updateDevice() {
-    isMobile.value = window.innerWidth <= 768
+    width.value = window.innerWidth
+    height.value = window.innerHeight
   }
 
   function startTracking() {
@@ -19,6 +27,7 @@ export const useDeviceStore = defineStore('device', () => {
 
   return {
     isMobile,
+    initialZoom,
     startTracking,
     stopTracking,
   }

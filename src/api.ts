@@ -1,8 +1,8 @@
-import axios from 'axios';
+import axios from 'axios'
 
 export const api = axios.create({
-  baseURL: import.meta.env.DEV
-    ? 'http://127.0.0.1:5000/api'
-    : '/api',
+  baseURL: '/api',
   withCredentials: true,
+  timeout: 35000,
+  allowAbsoluteUrls: false,
 })

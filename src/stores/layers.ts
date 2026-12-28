@@ -7,6 +7,8 @@ export const useLayersStore = defineStore('layers', () => {
   const boundsCZ = L.latLngBounds([48.047, 11.267], [51.458, 19.624])
   const boundsTemp = L.latLngBounds([48.5525, 12.0905], [51.0557, 18.8591])
 
+  const chmiBounds = L.latLngBounds([48.4957531823392, 12.0463620492449], [51.0564028266163, 18.9790171144352])
+
   // rain primary
   const maxz = shallowRef(
     useImageLayer('main', 'maxz', {
@@ -108,7 +110,7 @@ export const useLayersStore = defineStore('layers', () => {
   const tempchmi = shallowRef(
     useImageLayer('main', 'tempchmi', {
       apiUrl: '/tempchmi/list',
-      bounds: boundsTemp,
+      bounds: chmiBounds,
     }),
   )
 
@@ -123,7 +125,7 @@ export const useLayersStore = defineStore('layers', () => {
   const tempchmiSecondary = shallowRef(
     useImageLayer('secondary', 'tempchmi', {
       apiUrl: '/tempchmi/list',
-      bounds: boundsTemp,
+      bounds: chmiBounds,
     }),
   )
 
@@ -160,21 +162,13 @@ export const useLayersStore = defineStore('layers', () => {
     merge1h.value.fetchList(start, end)
     cappi2km.value.fetchList(start, end)
     raincz.value.fetchList(start, end)
-    if (secondary) {
-      maxzSecondary.value.fetchList(start, end)
-      cappi2km.value.fetchList(start, end)
-      merge1hSecondary.value.fetchList(start, end)
-      rainczSecondary.value.fetchList(start, end)
-    }
+    if (secondary) fetchListRainSecondary(start, end)
   }
 
   function fetchListTemp(start: string | null, end: string | null, secondary: boolean = false) {
     tempcz.value.fetchList(start, end)
     tempchmi.value.fetchList(start, end)
-    if (secondary) {
-      tempczSecondary.value.fetchList(start, end)
-      tempchmiSecondary.value.fetchList(start, end)
-    }
+    if (secondary) fetchListTempSecondary(start, end)
   }
 
   function fetchListRainSecondary(start: string | null, end: string | null) {
@@ -217,7 +211,5 @@ export const useLayersStore = defineStore('layers', () => {
     clearTempLayers,
     fetchListRain,
     fetchListTemp,
-    fetchListRainSecondary,
-    fetchListTempSecondary,
   }
 })

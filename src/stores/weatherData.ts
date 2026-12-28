@@ -28,7 +28,7 @@ export const useWeatherDataStore = defineStore('weatherData', {
   },
 
   actions: {
-    async fetchStationData(start: string | null, stop: string | null, ghId: string) {
+    async fetchStationData(start: string | null, stop: string | null, ghId: string, select = true) {
       if (!start || !stop) return;
       this.loading = true
       this.error = null
@@ -42,7 +42,7 @@ export const useWeatherDataStore = defineStore('weatherData', {
           temperature: res.data.T,
           precipitation: res.data.SRA10M,
         })
-        this.selectStation(ghId)
+        if (select) this.selectStation(ghId)
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Unknown error'
         console.error(err)
@@ -56,7 +56,7 @@ export const useWeatherDataStore = defineStore('weatherData', {
       this.error = null
       try {
         for (const ghId of this.stationIds) {
-          await this.fetchStationData(start, stop, ghId)
+          await this.fetchStationData(start, stop, ghId, false)
         }
       } catch (err) {
         console.error('Refresh failed:', err)

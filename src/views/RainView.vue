@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BuildVersions from '@/components/BuildVersions.vue'
 import L from 'leaflet'
 import 'leaflet.markercluster/dist/leaflet.markercluster.js'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
@@ -7,14 +8,14 @@ import 'leaflet/dist/leaflet.css'
 
 import type { FullLink } from '@/stores/links'
 import { isFullLink } from '@/stores/links'
-import { Icon } from '@iconify/vue'
-import Datepicker from '@vuepic/vue-datepicker'
-import '@vuepic/vue-datepicker/dist/main.css'
+import { rainColors, MAXZ_DBZ, MERGE1H_MM } from '@/rain'
+import { Copy } from 'lucide-vue-next'
+import { escapeText } from '@/utils'
 
 import type { ImageSequenceLayer } from '@/composables/useImageSequenceLayer'
 import { onClickOutside } from '@vueuse/core'
 import type { Ref } from 'vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import DataPlotting from '@/components/DataPlotting.vue'
 import LayerControls from '@/components/LayerControls.vue'
@@ -23,7 +24,6 @@ import LeftMenu from '@/components/LeftMenu.vue'
 import LinkFilter from '@/components/LinkFilter.vue'
 import LinkTable from '@/components/LinkTable.vue'
 import PrecipitationBar from '@/components/PrecipitationBar.vue'
-import RainHistoric from '@/components/RainHistoric.vue'
 import ReflectivityBar from '@/components/ReflectivityBar.vue'
 import RightMenu from '@/components/RightMenu.vue'
 import TopNavbar from '@/components/TopNavbar.vue'
@@ -40,12 +40,10 @@ import { useWeatherStationsStore } from '@/stores/weatherStations'
 import { useActiveLayer } from '@/composables/useActiveLayer'
 import { useLinkSelection } from '@/composables/useLinkSelection'
 import { useMap } from '@/composables/useMap'
-import { useRealtime } from '@/composables/useRealtime'
-import { datetimeFormat, toUtcDate } from '@/utils'
+import { useMapTime } from '@/composables/useMapTime'
 
 // realtime composable
-const { currentTimestamp, oneWeekAgoTimestamp } = useRealtime(1)
-const layersReady = ref(false)
+const { currentTimestamp } = useMapTime('rain')
 
 const { map, secondaryMap } = useMap()
 
@@ -101,30 +99,7 @@ function syncPrimaryToSecondarySmooth(src: L.Map, dst: L.Map, isEnabled: () => b
   }
 }
 
-watch(
-  () => config.realtime,
-  (isRealtime) => {
-    if (isRealtime) {
-      config.start = oneWeekAgoTimestamp.value
-      config.end = currentTimestamp.value
-    } else {
-      config.start = null
-      config.end = null
-    }
-  },
-  { immediate: true },
-)
-
-watch([currentTimestamp, oneWeekAgoTimestamp], ([end, start]) => {
-  if (config.realtime) {
-    config.start = start
-    config.end = end
-  }
-})
-
 const { activeLayerMain, activeLayerSecondary } = useActiveLayer()
-
-const showHistoric = ref<boolean>(false)
 
 const stationsGroupMain = ref<L.LayerGroup>(L.layerGroup())
 const linksGroupMain = ref<L.LayerGroup>(L.layerGroup())
@@ -160,47 +135,6 @@ const { onMapMouseDown, selectionInProgress } = useLinkSelection({
   drawLinks,
 })
 
-const selectedStart = ref<Date | null>(null)
-const selectedEnd = ref<Date | null>(null)
-
-function applyCustomRange() {
-  if (!selectedStart.value || !selectedEnd.value) return
-
-  const startUtc =
-    config.datetimeFormat === 'UTC'
-      ? toUtcDate(selectedStart.value).toISOString()
-      : new Date(selectedStart.value).toISOString()
-  const endUtc =
-    config.datetimeFormat === 'UTC'
-      ? toUtcDate(selectedEnd.value).toISOString()
-      : new Date(selectedEnd.value).toISOString()
-
-  config.start = startUtc
-  config.end = endUtc
-
-  clearMainLayer()
-  if (config.splitView) {
-    clearSecondaryLayer()
-  }
-
-  layers.clearRainLayers()
-  layers.fetchListRain(config.start, config.end, config.splitView)
-
-  cmlData.refresh(config.start, config.end)
-  weatherData.refresh(config.start, config.end)
-
-  config.datetimeSelectorVisible = false
-  config.dataPlottingVisible = true
-}
-
-const isTimeRangeValid = computed(() => {
-  return (
-    selectedStart.value !== null &&
-    selectedEnd.value !== null &&
-    selectedStart.value < selectedEnd.value
-  )
-})
-
 function isTypingTarget(el: EventTarget | null): boolean {
   const t = el as HTMLElement | null
   if (!t) return false
@@ -234,14 +168,16 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 function initMap() {
-  const zoom = device.isMobile ? 6 : 8
+  const zoom = device.initialZoom
   map.value = L.map('map', {
     preferCanvas: true,
     zoomControl: false,
+    attributionControl: false,
     renderer: L.canvas({ tolerance: 6 }),
   }).setView([49.74379, 15.33863], zoom)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
+  L.control.attribution({prefix:false, position:'bottomleft'}).addTo(map.value as L.Map)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>',
     detectRetina: true,
   }).addTo(map.value as L.Map)
   // dirty hack because of the missing types
@@ -259,14 +195,15 @@ function initMap() {
 }
 
 function initSecondaryMap() {
-  const zoom = device.isMobile ? 6 : 8
+  const zoom = device.initialZoom
   secondaryMap.value = L.map('secondary-map', {
     preferCanvas: true,
     zoomControl: false,
+    attributionControl: false,
     renderer: L.canvas({ tolerance: 6 }),
   }).setView([49.74379, 15.33863], zoom)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>',
     detectRetina: true,
   }).addTo(secondaryMap.value as L.Map)
   stationsGroupSecondary.value.addTo(secondaryMap.value as L.Map)
@@ -276,18 +213,6 @@ function initSecondaryMap() {
 
 // map layers setup
 const { clearMainLayer, clearSecondaryLayer } = useActiveLayer()
-
-async function initLayer(
-  layer: ImageSequenceLayer,
-  map: L.Map,
-  start: string,
-  end: string,
-  fetch = true,
-) {
-  layer.releaseBlobs()
-  layer.setMap(map)
-  if (fetch) await layer.fetchList(start, end)
-}
 
 let stopSync: null | (() => void) = null
 
@@ -321,7 +246,7 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
     opacity: 1,
     className: 'click-tooltip',
   }).setLatLng(latlng).setContent(`
-      <div class="font-inter text-sm text-black">
+      <div class="font-inter text-sm">
         ${decoded ? `<div>${decoded}</div>` : `<div class="opacity-70">(no data)</div>`}
       </div>
     `)
@@ -330,35 +255,12 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
   clickTooltipByMap.set(target, tt)
 }
 
-const PALETTE = [
-  '#380070',
-  '#3000a8',
-  '#0000fc',
-  '#006cc0',
-  '#00a000',
-  '#00bc00',
-  '#34d800',
-  '#9cdc00',
-  '#e0dc00',
-  '#fcb000',
-  '#fc8400',
-  '#fc5800',
-  '#fc0000',
-  '#a00000',
-  '#fcfcfc',
-] as const
-
-const MAXZ_DBZ = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60] as const
-const MERGE1H_MM = [
-  0.1, 0.3, 0.6, 1.0, 2.0, 4.0, 6.0, 10.0, 15.0, 20.0, 30.0, 40.0, 60.0, 80.0, 100.0,
-] as const
-
 function normHex(h: string) {
   return h.trim().toLowerCase()
 }
 
 function paletteIndex(hex: string): number {
-  return PALETTE.map(normHex).indexOf(normHex(hex))
+  return rainColors.map(normHex).indexOf(normHex(hex))
 }
 
 function dbzToRainRateMmH(dbz: number): number {
@@ -373,9 +275,9 @@ function decodeValueFromHex(layerId: string, hex: string): string | null {
 
   if (layerId === 'maxz' || layerId === 'cappi2km')
     return `${MAXZ_DBZ[i]} dBZ (${dbzToRainRateMmH(MAXZ_DBZ[i]).toFixed(1)} mm/h)`
-  if (layerId === 'merge1h' || layerId === 'rainsum' || layerId === 'user-sum')
+  if (layerId === 'merge1h' || layerId === 'rainsum')
     return `${MERGE1H_MM[i]} mm`
-  if (layerId === 'raincz' || layerId === 'user-calc') {
+  if (layerId === 'raincz') {
     const dbz = MAXZ_DBZ[i]
     const mmh = dbzToRainRateMmH(dbz)
     return `${mmh.toFixed(1)} mm/h`
@@ -430,8 +332,6 @@ function getLayerInstanceById(id: string, target: 'main' | 'secondary'): ImageSe
     if (id === 'merge1h') return layers.merge1h
     if (id === 'raincz') return layers.raincz
     // if (id === 'rainsum') return layers.rainSum
-    if (id === 'user-calc') return layers.userCalc
-    if (id === 'user-sum') return layers.userSum
     return null
   } else {
     if (id === 'maxz') return layers.maxzSecondary
@@ -439,7 +339,6 @@ function getLayerInstanceById(id: string, target: 'main' | 'secondary'): ImageSe
     if (id === 'merge1h') return layers.merge1hSecondary
     if (id === 'raincz') return layers.rainczSecondary
     // if (id === 'rainsum') return layers.rainSumSecondary
-    // NOTE: you currently don't have userCalcSecondary initialized in your Promise.all
     return null
   }
 }
@@ -464,6 +363,7 @@ function onClickShowTooltipFor(target: 'main' | 'secondary', e: L.LeafletMouseEv
 }
 // tooltip code ends
 
+let disposed = false
 onMounted(async () => {
   initMap()
   initSecondaryMap()
@@ -475,15 +375,14 @@ onMounted(async () => {
     () => config.splitView,
   )
 
-  config.start = oneWeekAgoTimestamp.value
-  config.end = currentTimestamp.value
-
   weatherStations.fetchWeatherStations()
-  await links.fetchLinks()
-  if (auth.hasFullLinkAccess) {
+  if (auth.canViewLinkPoints) await links.fetchLinks()
+  if (disposed) return
+  if (auth.hasFullLinkAccess && config.start && config.end) {
     await links.fetchDrywet(config.start, config.end)
   }
 
+  if (disposed) return
   dragBox.value = document.getElementById('drag-box') as HTMLDivElement
   const mapObject = map.value as L.Map
   const mapObjectSecondary = secondaryMap.value as L.Map
@@ -496,61 +395,19 @@ onMounted(async () => {
   mapObjectSecondary.on('click', (e: L.LeafletMouseEvent) => onClickShowTooltipFor('secondary', e))
 
   window.addEventListener('keydown', onKeyDown)
-
-  await Promise.all([
-    initLayer(layers.maxz, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, true),
-    initLayer(layers.cappi2km, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, true),
-    initLayer(layers.merge1h, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, true),
-    initLayer(layers.raincz, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, true),
-    // initLayer(layers.rainSum, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, true),
-    initLayer(layers.userCalc, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, false),
-    initLayer(layers.userSum, mapObject, oneWeekAgoTimestamp.value, currentTimestamp.value, false),
-
-    initLayer(
-      layers.maxzSecondary,
-      mapObjectSecondary,
-      oneWeekAgoTimestamp.value,
-      currentTimestamp.value,
-      false,
-    ),
-    initLayer(
-      layers.cappi2kmSecondary,
-      mapObjectSecondary,
-      oneWeekAgoTimestamp.value,
-      currentTimestamp.value,
-      false,
-    ),
-    initLayer(
-      layers.merge1hSecondary,
-      mapObjectSecondary,
-      oneWeekAgoTimestamp.value,
-      currentTimestamp.value,
-      false,
-    ),
-    initLayer(
-      layers.rainczSecondary,
-      mapObjectSecondary,
-      oneWeekAgoTimestamp.value,
-      currentTimestamp.value,
-      false,
-    ),
-    // initLayer(
-    //   layers.rainSumSecondary,
-    //   mapObjectSecondary,
-    //   oneWeekAgoTimestamp.value,
-    //   currentTimestamp.value,
-    //   false,
-    // ),
-  ])
-  layersReady.value = true;
 })
 
 onBeforeUnmount(() => {
   stopSync?.()
   stopSync = null
   window.removeEventListener('keydown', onKeyDown)
-  map.value?.off('click')
-  secondaryMap.value?.off('click')
+  disposed = true
+  clearMainLayer()
+  clearSecondaryLayer()
+  layers.clearRainLayers(true)
+  map.value?.remove()
+  secondaryMap.value?.remove()
+  useMap().clearMaps()
 })
 
 // link and station drawing setup
@@ -593,18 +450,18 @@ function drawLinksTo(group: L.LayerGroup, store: Map<number, L.Polyline>) {
 
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm'
       polyline.bindTooltip(
-        `<div class="font-inter text-black ${tooltipFontsize}">
-          <div class="mb-1 border-b font-semibold border-gray-300">Link ID: ${link.id}</div>
+        `<div class="font-inter ${tooltipFontsize}">
+          <div class="mb-1 border-b font-semibold border-line">Link ID: ${escapeText(link.id)}</div>
           <div>
-            Site A: ${link.site_A.name}<br />
-            Site B: ${link.site_B.name}<br />
-            IP A: ${link.ip_address_A}<br />
-            IP B: ${link.ip_address_B}<br />
+            Site A: ${escapeText(link.site_A.name)}<br />
+            Site B: ${escapeText(link.site_B.name)}<br />
+            IP A: ${escapeText(link.ip_address_A)}<br />
+            IP B: ${escapeText(link.ip_address_B)}<br />
             Frequency A: ${(link.frequency_A / 1000).toFixed(2)} GHz<br />
             Frequency B: ${(link.frequency_B / 1000).toFixed(2)} GHz<br />
-            Length: ${link.length} m<br />
-            Polarization: ${link.polarization}<br />
-            Tech: ${link.technology}<br />
+            Length: ${escapeText(link.length)} m<br />
+            Polarization: ${escapeText(link.polarization)}<br />
+            Tech: ${escapeText(link.technology)}<br />
           </div>
         </div>`,
         tooltipOptions,
@@ -695,7 +552,7 @@ function drawStationsTo(group: L.LayerGroup, store: Map<number, L.CircleMarker>)
 
     if (!marker) {
       marker = L.circleMarker([ws.Y, ws.X], {
-        radius: 2.5,
+        radius: device.isMobile ? 1.65 : 2.5,
         color,
         fillColor: color,
         fillOpacity: 0.5,
@@ -704,13 +561,13 @@ function drawStationsTo(group: L.LayerGroup, store: Map<number, L.CircleMarker>)
 
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm'
       marker.bindTooltip(
-        `<div class="font-inter text-black ${tooltipFontsize}">
-            <div class="mb-1 border-b border-gray-300 font-semibold">${ws.full_name}</div>
+        `<div class="font-inter ${tooltipFontsize}">
+            <div class="mb-1 border-b border-line font-semibold">${escapeText(ws.full_name)}</div>
             <div>
-              GH ID: ${ws.gh_id}<br/>
-              WSI: ${ws.wsi}<br/>
-              Lat: ${ws.Y}, Lon: ${ws.X}<br/>
-              Elevation: ${ws.elevation} m
+              GH ID: ${escapeText(ws.gh_id)}<br/>
+              WSI: ${escapeText(ws.wsi)}<br/>
+              Lat: ${escapeText(ws.Y)}, Lon: ${escapeText(ws.X)}<br/>
+              Elevation: ${escapeText(ws.elevation)} m
             </div>
           </div>`,
         tooltipOptions,
@@ -763,8 +620,8 @@ function drawLinkMidpointsTo(group: L.LayerGroup, store: Map<number, L.CircleMar
 
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm'
       marker.bindTooltip(
-        `<div class="font-inter text-black ${tooltipFontsize}">
-          <div class="font-semibold">Link ID: ${link.id}</div>
+        `<div class="font-inter ${tooltipFontsize}">
+          <div class="font-semibold">Link ID: ${escapeText(link.id)}</div>
         </div>`,
         tooltipOptions,
       )
@@ -928,7 +785,6 @@ watch(
   () => currentTimestamp.value,
   async (tickEnd) => {
     if (!config.realtime) return
-    if (!layersReady.value) return
     if (!tickEnd) return
 
     // 1) sync (adds missing frames)
@@ -1008,30 +864,6 @@ watch(
   { deep: true },
 )
 
-// watcher for historic/realtime switching
-watch(
-  () => config.realtime,
-  (newVal) => {
-    config.dataPlottingVisible = true
-    cmlData.clear()
-    weatherData.clear()
-
-    if (config.start && config.end) {
-      cmlData.refresh(config.start, config.end)
-      weatherData.refresh(config.start, config.end)
-    }
-    clearMainLayer()
-    if (config.splitView) {
-      clearSecondaryLayer()
-      layers.clearRainLayers(true)
-    }
-    layers.clearRainLayers()
-    // for realtime fetch the frames from the realtime window
-    if (newVal) layers.fetchListRain(config.start, config.end, config.splitView)
-
-  },
-)
-
 watch(
   [() => config.activityCheckEnabled, () => config.start, () => config.end, () => auth.canViewLinkPoints],
   ([enabled, start, end, canView]) => {
@@ -1043,10 +875,6 @@ watch(
     void refreshLinkActivity()
   },
 )
-
-function formatDateForDatepicker(date: Date): string {
-  return datetimeFormat(date.toISOString(), 'Europe/Prague')
-}
 
 async function copySelectedLinksToClipboard() {
   if (selectedLinkIds.value.size === 0) {
@@ -1069,10 +897,7 @@ watch(
 
     nextTick(() => {
       map.value?.invalidateSize()
-      if (enabled) {
-        secondaryMap.value?.invalidateSize()
-        layers.fetchListRainSecondary(config.start, config.end)
-      }
+      if (enabled) secondaryMap.value?.invalidateSize()
     })
     if (!enabled) {
       clearSecondaryLayer()
@@ -1128,26 +953,6 @@ onClickOutside(
   { ignore: ['#link-filter-button', '#table-button-close'] },
 )
 
-// datetime selector
-const datetimeSelector = useTemplateRef<HTMLElement>('datetimeSelector')
-onClickOutside(
-  datetimeSelector,
-  () => {
-    config.datetimeSelectorVisible = false
-  },
-  { ignore: ['#time-range-button'] },
-)
-
-// user calculations
-const userCalculations = useTemplateRef<HTMLElement>('userCalculations')
-onClickOutside(
-  userCalculations,
-  () => {
-    showHistoric.value = false
-  },
-  { ignore: ['#user-calc-button'] },
-)
-
 function setMapInteractivity(m: L.Map, enabled: boolean) {
   const action = enabled ? 'enable' : 'disable'
   // core interactions
@@ -1176,10 +981,10 @@ watch(
 </script>
 
 <template>
-  <div class="font-inter min-h-[100svh]">
-    <main class="h-[100svh]">
+  <div class="map-shell" data-product="rain" :class="{ split: config.splitView, immersive: config.hideUI }">
+    <main class="h-dvh">
       <div class="relative flex h-full w-full flex-row items-center justify-center">
-        <div class="flex h-full w-full">
+        <div class="map-stage flex w-full">
           <!-- primary map -->
           <div :class="config.splitView ? 'w-1/2 border-r' : 'w-full'">
             <div id="map" class="leaflet-container z-0 h-full"></div>
@@ -1189,64 +994,20 @@ watch(
             <!-- interaction blocker + label -->
             <!-- <div v-if="config.followPrimary" class="absolute inset-0 z-10 p-3 flex items-end">
 
-              <div class="blurred-bg rounded-md border border-gray-600 p-1 text-sm text-white">
+              <div class="bg-panel  border border-line p-1 text-sm text-ink">
                 <span class="select-none">Interaction disabled</span>
               </div>
             </div> -->
           </div>
         </div>
 
-        <div v-if="config.start && config.end && !config.hideUI" id="timestamps"
-          class="blurred-bg absolute right-3 bottom-32 z-10 hidden flex-col rounded-md border border-gray-600 p-1 text-sm text-white md:visible md:bottom-3 md:flex">
-          <p v-if="config.realtime">Realtime bounds</p>
-          <p v-if="!config.realtime">Historic bounds</p>
-          <p v-if="config.start">
-            Start:
-            <span class="font-chivo">{{ datetimeFormat(config.start, config.datetimeFormat) }}
-            </span>
-          </p>
-          <p v-if="config.end">
-            End:
-            <span class="font-chivo">{{ datetimeFormat(config.end, config.datetimeFormat) }} </span>
-          </p>
-          <!-- <p>
-              Next update in: <span class="font-chivo">{{ formattedCountdown }}</span>
-            </p> -->
+        <div id="drag-box" class="pointer-events-none absolute z-40 hidden border-1 border-notice bg-notice/10">
         </div>
 
-        <div id="drag-box" class="pointer-events-none absolute z-40 hidden border-1 border-blue-400 bg-blue-400/10">
-        </div>
-
+        <BuildVersions v-show="!config.hideUI" compact />
         <TopNavbar v-show="!config.hideUI">
-          <div class="mr-32 hidden gap-x-2 md:flex">
-            <div class="h-8 cursor-pointer rounded-md text-white">
-              <button class="menu-btn-top h-full rounded-l-md border-y border-r border-gray-600"
-                @click="config.setToRealtime()" :class="{ active: config.realtime }">
-                Realtime
-              </button>
-
-              <button class="menu-btn-top h-full rounded-r-md border-y border-r border-gray-600"
-                @click="config.setToHistoric()" :class="{ active: !config.realtime }">
-                Historic
-              </button>
-            </div>
-
-            <button v-if="!config.realtime" id="time-range-button"
-              class="menu-btn-top h-full rounded-md border border-gray-600"
-              @click="config.datetimeSelectorVisible = !config.datetimeSelectorVisible"
-              :class="{ active: config.datetimeSelectorVisible }">
-              Time range
-            </button>
-
-            <button v-if="!config.realtime && auth.hasFullLinkAccess" id="user-calc-button"
-              class="menu-btn-top h-full rounded-md border border-gray-600" @click="showHistoric = !showHistoric"
-              :class="{ active: showHistoric }">
-              User calculations
-            </button>
-          </div>
-
           <template #settings>
-            <span class="w-full border-b border-gray-400 pb-1.5 text-sm">Settings</span>
+            <span class="w-full border-b border-line pb-1.5 text-sm">Settings</span>
 
             <div class="flex w-full flex-col gap-y-1 pb-2">
               <div class="flex items-center gap-x-2">
@@ -1265,17 +1026,17 @@ watch(
                 <input type="checkbox" id="activity-check-toggle" :checked="config.activityCheckEnabled"
                   @change="config.activityCheckEnabled = !config.activityCheckEnabled" />
               </div>
-              <div v-if="config.activityCheckEnabled" class="text-xs text-gray-300">
+              <div v-if="config.activityCheckEnabled" class="text-xs text-secondary">
                 <span v-if="links.activityLoading">
                   Checking active links... {{ links.activityProgress }}%
                 </span>
                 <span v-else-if="links.activitySummary">
-                  Active: {{ links.activitySummary.active }}/{{ links.activitySummary.total }}
+                  Active {{ links.activitySummary.active }} of {{ links.activitySummary.total }}
                 </span>
                 <span v-else-if="links.activityError">Active link check failed.</span>
               </div>
-              <div v-if="config.activityCheckEnabled" class="h-1.5 w-full overflow-hidden rounded bg-gray-700">
-                <div class="h-full bg-cyan-500 transition-all duration-200"
+              <div v-if="config.activityCheckEnabled" class="h-1.5 w-full overflow-hidden  bg-field">
+                <div class="h-full bg-notice  "
                   :style="{ width: `${links.activityProgress}%` }"></div>
               </div>
             </div>
@@ -1303,8 +1064,7 @@ watch(
           <template #up> </template>
 
           <template #down>
-            <Icon v-if="selectedLinkIds.size !== 0 && auth.hasFullLinkAccess" icon="clarity:copy-to-clipboard-line" width="38"
-              height="38" class="menu-btn" @click="copySelectedLinksToClipboard" />
+            <button v-if="selectedLinkIds.size && auth.hasFullLinkAccess" title="Copy link IDs" aria-label="Copy link IDs" @click="copySelectedLinksToClipboard"><Copy /></button>
           </template>
         </LeftMenu>
 
@@ -1312,111 +1072,40 @@ watch(
 
         <LinkFilter v-if="auth.hasFullLinkAccess && !config.hideUI" ref="linkFilter" />
 
-
-
-        <LayerControls v-show="!config.hideUI" :class="config.splitView ? 'left-[calc(25%-190px)]' : null"
-          map-target="main" />
-        <LayerControls v-if="config.splitView && !config.hideUI" class="left-[calc(75%-190px)]"
-          map-target="secondary" />
+        <LayerControls v-show="!config.hideUI" map-target="main" />
+        <LayerControls v-if="config.splitView" v-show="!config.hideUI" map-target="secondary" />
 
         <LayerSwitcher v-if="config.mainLayerSwitcherVisible && !config.hideUI" map-target="main"
           ref="layerSwitcherMain" />
-        <LayerSwitcher v-if="config.secondaryLayerSwitcherVisible && !config.hideUI" class="left-[calc(50%+3.75rem)]"
+        <LayerSwitcher v-if="config.secondaryLayerSwitcherVisible && !config.hideUI" class="secondary"
           map-target="secondary" ref="layerSwitcherSecondary" />
 
         <!-- primary -->
         <PrecipitationBar v-if="
-          (activeLayerMain?.id == 'merge1h' || activeLayerMain?.id == 'user-sum') &&
-          config.barVisible &&
-          !config.hideUI
+          (activeLayerMain?.id == 'merge1h') &&
+          config.showLegend
         " :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" />
         <ReflectivityBar v-if="
           (activeLayerMain?.id == 'maxz' ||
             activeLayerMain?.id == 'cappi2km' ||
-            activeLayerMain?.id == 'raincz' ||
-            activeLayerMain?.id == 'user-calc') &&
-          config.barVisible &&
-          !config.hideUI
+            activeLayerMain?.id == 'raincz') &&
+          config.showLegend
         " :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" :layer-id="activeLayerMain.id" />
 
         <!-- secondary -->
-        <PrecipitationBar v-if="activeLayerSecondary?.id == 'merge1h' && config.barVisible && !config.hideUI" />
+        <PrecipitationBar v-if="activeLayerSecondary?.id == 'merge1h' && config.showLegend" />
         <ReflectivityBar v-if="
           (activeLayerSecondary?.id == 'maxz' ||
             activeLayerSecondary?.id == 'cappi2km' ||
-            activeLayerSecondary?.id == 'raincz' ||
-            activeLayerSecondary?.id == 'user-calc') &&
-          config.barVisible &&
-          !config.hideUI
+            activeLayerSecondary?.id == 'raincz') &&
+          config.showLegend
         " :layer-id="activeLayerSecondary.id" />
 
         <DataPlotting v-show="config.dataPlottingVisible && !config.hideUI" :start="config.start" :end="config.end" />
-        <LinkTable v-if="auth.hasFullLinkAccess && links.showLinkTable && links.linkFilterVisible && !config.hideUI"
+        <LinkTable v-if="auth.hasFullLinkAccess && links.showLinkTable && config.linkFilterVisible && !config.hideUI"
           ref="linkTable" />
 
-        <RainHistoric v-show="!config.hideUI" :link-ids="selectedLinkIds" :show-historic="showHistoric"
-          ref="userCalculations" />
-
-        <!-- date time selector -->
-        <div v-show="!config.realtime && config.datetimeSelectorVisible && !config.hideUI"
-          class="absolute top-14 left-32 z-30 w-64 rounded-md bg-gray-800 p-2" ref="datetimeSelector">
-          <label class="mb-1 block text-sm text-white">Start</label>
-          <Datepicker v-model="selectedStart" utc time-picker-inline model-type="date" :max-date="new Date()"
-            class="mb-3 w-full text-sm" dark :format="formatDateForDatepicker" :timezone="config.datetimeFormat" />
-
-          <label class="mb-1 block text-sm text-white">End</label>
-          <Datepicker v-model="selectedEnd" utc time-picker-inline model-type="date" :max-date="new Date()"
-            class="mb-4 w-full text-sm" dark :format="formatDateForDatepicker" :timezone="config.datetimeFormat" />
-
-          <button
-            class="w-full rounded bg-cyan-600 py-1 text-sm text-white hover:bg-cyan-700 enabled:cursor-pointer disabled:bg-gray-700 disabled:text-gray-500"
-            :disabled="!isTimeRangeValid" @click="applyCustomRange">
-            Select time range
-          </button>
-        </div>
-        <!-- date time selector end-->
       </div>
     </main>
   </div>
 </template>
-
-<style>
-.leaflet-image-layer {
-  image-rendering: pixelated !important;
-}
-
-.leaflet-control-attribution.leaflet-control {
-  display: none;
-}
-
-.leaflet-container {
-  cursor: default !important;
-}
-
-.leaflet-container.leaflet-grab {
-  cursor: default !important;
-}
-
-.leaflet-container.leaflet-grabbing {
-  cursor: default !important;
-}
-
-.dp__theme_light,
-.dp__theme_dark {
-  --dp-font-size: 0.875rem;
-  --dp-font-family: 'Inter', sans-serif;
-  --dp-background-color: #1f2937;
-  --dp-text-color: #ffffff;
-  --dp-hover-color: #374151;
-  --dp-primary-color: #2563eb;
-  --dp-border-color: #374151;
-  --dp-menu-border-color: #374151;
-  --dp-inner-border-color: #374151;
-  --dp-hover-text-color: #ffffff;
-}
-
-.dp__theme_light .dp__calendar_header,
-.dp__theme_dark .dp__calendar_header {
-  font-weight: 500;
-}
-</style>

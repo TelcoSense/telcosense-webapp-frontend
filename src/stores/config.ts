@@ -1,4 +1,8 @@
 import { defineStore } from 'pinia'
+import { useDeviceStore } from './device'
+
+// Archived observations remain available while rain calculations are offline.
+export const historicRainCalculationEnabled = false
 
 interface ConfigState {
   realtime: boolean
@@ -14,7 +18,6 @@ interface ConfigState {
   linkFilterVisible: boolean
   clustersVisible: boolean
   barVisible: boolean
-  datetimeSelectorVisible: boolean
   wetLinksVisible: boolean
   activityCheckEnabled: boolean
 
@@ -26,7 +29,7 @@ interface ConfigState {
   followPrimary: boolean
   layerSwitchedTime: Date | null
 
-  // realtime rolling 
+  // realtime rolling
   followLatestMain: boolean
 }
 
@@ -46,7 +49,6 @@ export const useConfigStore = defineStore('config', {
     linkFilterVisible: false,
     clustersVisible: false,
     barVisible: false,
-    datetimeSelectorVisible: false,
     wetLinksVisible: false,
     activityCheckEnabled: true,
 
@@ -59,28 +61,23 @@ export const useConfigStore = defineStore('config', {
     layerSwitchedTime: null,
 
     // realtime rolling
-    followLatestMain: false
+    followLatestMain: false,
   }),
+
+  getters: {
+    chartsCoverMap: (state) => state.dataPlottingVisible && useDeviceStore().isMobile,
+    showLegend(): boolean {
+      return this.barVisible && !this.hideUI && !this.chartsCoverMap
+    },
+  },
 
   actions: {
     setToRealtime() {
       this.realtime = true
-      // this.start = null;
-      // this.end = null;
     },
 
-    setToHistoric() {
-      this.realtime = false
-    },
-
-    toggleRealtime() {
-      if (this.realtime) {
-        this.realtime = false
-      } else {
-        this.realtime = true
-        this.start = null
-        this.end = null
-      }
+    setToHistoric(start: string, end: string) {
+      this.$patch({ realtime: false, start, end })
     },
 
     toggleDatetimeFormat() {

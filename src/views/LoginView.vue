@@ -1,128 +1,120 @@
 <script setup lang="ts">
 import { api } from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import logo from '@telcosense/design/assets/telcosense-logo-v3.svg'
 import axios from 'axios'
-import { reactive, ref, watchEffect } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-const router = useRouter()
 const auth = useAuthStore()
-
-const formData = reactive({
-  username: '',
-  password: '',
-})
-
+const router = useRouter()
+const username = ref('')
+const password = ref('')
+const error = ref('')
 const loading = ref(false)
-
-watchEffect(() => {
-  document.title = 'TelcoSense'
-})
+document.title = 'Sign in to TelcoSense'
 
 async function login() {
   if (loading.value) return
   loading.value = true
+  error.value = ''
   try {
-    const res = await api.post('/login', formData)
-    if (res.data.message === 'Login successful') {
-      await auth.checkLogin()
-      router.push({ name: 'rain' })
-    }
+    await api.post('/login', {
+      username: username.value,
+      password: password.value,
+    })
+    if (await auth.checkLogin()) await router.push({ name: 'rain' })
+    else error.value = 'Session unavailable. Check your cookie settings and try again.'
   } catch (err) {
-    if (axios.isAxiosError(err) && err.response) {
-      alert(err.response.data.message)
-    } else {
-      alert('Login failed')
-    }
+    error.value =
+      (axios.isAxiosError(err) && err.response?.data.message) ||
+      'Could not sign in. Please try again.'
   } finally {
     loading.value = false
   }
 }
 </script>
-
 <template>
-  <div class="font-inter min-h-[100svh] bg-black text-white overflow-hidden">
-    <!-- blue background -->
-    <div class="pointer-events-none fixed inset-0">
-      <!-- base -->
-      <div class="absolute inset-0 bg-gradient-to-b from-black via-slate-950 to-black"></div>
-
-      <!-- center spotlight (adds depth) -->
-      <div class="absolute inset-0"
-        style="background: radial-gradient(circle at 50% 35%, rgba(59,130,246,0.18), transparent 55%);"></div>
-
-      <!-- your original glows -->
-      <div class="absolute -top-40 left-1/2 h-[680px] w-[680px] -translate-x-1/2
-           rounded-full bg-blue-500/30 blur-3xl"></div>
-
-      <div class="absolute -bottom-60 left-1/2 -translate-x-1/2 h-[780px] w-[780px]
-           rounded-full bg-blue-600/20 blur-3xl"></div>
-
-      <!-- grid (keep, slightly refined opacity) -->
-      <div class="absolute inset-0 opacity-[0.08]" style="
-      background-image:
-        linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
-      background-size: 48px 48px;
-    "></div>
-
-      <!-- scanlines (very subtle tech texture) -->
-      <div class="absolute inset-0 opacity-[0.06]" style="
-      background-image: repeating-linear-gradient(
-        to bottom,
-        rgba(255,255,255,0.10) 0px,
-        rgba(255,255,255,0.10) 1px,
-        transparent 2px,
-        transparent 7px
-      );
-    "></div>
-
-      <!-- vignette (keeps edges dark, focuses center) -->
-      <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/50"></div>
-    </div>
-
-    <main class="relative flex min-h-[100svh] flex-col items-center justify-center px-4 py-8">
-      <!-- title -->
-      <h1 class="mb-3 text-center text-4xl font-extrabold tracking-tight sm:text-5xl">
-        <span class="bg-gradient-to-r from-blue-200 via-white to-orange-200 bg-clip-text text-transparent">
-          TelcoSense
-        </span>
+  <main class="sign-in">
+    <form class="panel stack" aria-labelledby="login-title" method="post" @submit.prevent="login">
+      <h1 id="login-title" class="brand">
+        <span class="sr-only">Sign in to TelcoSense</span>
+        <img :src="logo" alt="" />
       </h1>
-
-      <!-- login card -->
-      <div class="w-full max-w-[280px] sm:max-w-md rounded-xl sm:rounded-2xl
-               border border-white/10 bg-white/5 p-4 sm:p-5
-               backdrop-blur-xl shadow-2xl shadow-black/60">
-
-        <form @submit.prevent="login" class="space-y-2">
-          <input v-model="formData.username" type="text" required autocomplete="username" placeholder="Username" class="w-full rounded-lg sm:rounded-xl border border-white/10 bg-black/40
-                   px-3 py-1.5 text-sm text-white
-                   placeholder-white/30 outline-none
-                   focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/30" />
-
-          <input v-model="formData.password" type="password" required autocomplete="current-password"
-            placeholder="Password" class="w-full rounded-lg sm:rounded-xl border border-white/10 bg-black/40
-                   px-3 py-1.5 text-sm text-white
-                   placeholder-white/30 outline-none
-                   focus:border-blue-400/50 focus:ring-2 focus:ring-blue-500/30" />
-
-          <button type="submit" :disabled="loading" class="w-full rounded-lg sm:rounded-xl border border-blue-500/30
-                   bg-blue-500/15 py-1.5 text-sm 
-                   shadow-sm shadow-blue-500/20
-                   cursor-pointer transition
-                   hover:bg-blue-500/20 hover:border-blue-400/60 hover:shadow-blue-500/40
-                   active:scale-[0.98]
-                   disabled:cursor-not-allowed disabled:opacity-60">
-            {{ loading ? 'Logging in...' : 'Log in' }}
-          </button>
-        </form>
-
-      </div>
-      <a @click="router.push({ name: 'home' })" class="mt-4 cursor-pointer text-xs tracking-wide text-blue-300/80
-         hover:text-blue-200 underline
-         transition">
-        Home page
-      </a>
-    </main>
-  </div>
+      <label class="field">
+        Username
+        <input
+          v-model="username"
+          class="input"
+          name="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          maxlength="255"
+        />
+      </label>
+      <label class="field">
+        Password
+        <input
+          v-model="password"
+          class="input"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+      </label>
+      <div v-if="error" class="notice" data-state="danger" role="alert">{{ error }}</div>
+      <button type="submit" class="button primary" :disabled="loading">
+        {{ loading ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+  </main>
 </template>
+<style scoped>
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--s4);
+  --control: var(--row);
+}
+form {
+  width: min(100%, 23rem);
+  min-width: 0;
+  padding: clamp(var(--s4), 5vw, var(--s6));
+}
+.brand {
+  align-self: center;
+  margin-block: 0 var(--s2);
+}
+.input,
+.button {
+  border-radius: var(--radius-sm);
+}
+.button {
+  margin-top: var(--s2);
+}
+.notice {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .sign-in {
+    --control: 44px;
+  }
+  .input {
+    font-size: var(--body-size);
+  }
+}
+@media (max-height: 390px) {
+  .sign-in {
+    padding-block: var(--s2);
+  }
+  form {
+    padding-block: var(--s3);
+    gap: var(--s3);
+  }
+}
+</style>

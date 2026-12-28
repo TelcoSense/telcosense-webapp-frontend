@@ -3,18 +3,23 @@ import { useAuthStore } from '@/stores/auth'
 import { useCmlDataStore } from '@/stores/cmlData'
 import { useConfigStore } from '@/stores/config'
 import { useWeatherDataStore } from '@/stores/weatherData'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { Maximize2, Minimize2, X } from 'lucide-vue-next'
+import { useWeatherStationsStore } from '@/stores/weatherStations'
+import { useDeviceStore } from '@/stores/device'
 
 import { useActiveLayer } from '@/composables/useActiveLayer'
-
-import MultiPlot from '@/components/MultiPlot.vue'
 import { useRoute } from 'vue-router'
 
-defineProps<{
+const MultiPlot = defineAsyncComponent(() => import('@/components/MultiPlot.vue'))
+
+const props = defineProps<{
   start: string | null
   end: string | null
 }>()
 
+const stations = useWeatherStationsStore()
+const device = useDeviceStore()
 const weatherData = useWeatherDataStore()
 const cmlData = useCmlDataStore()
 const config = useConfigStore()
@@ -25,14 +30,7 @@ const route = useRoute()
 const isRainRoute = computed(() => route.path.includes('rain'))
 const isTempRoute = computed(() => route.path.includes('temp'))
 
-const currentCursorTime = computed(() => {
-  const frame = activeLayerMain.value?.frames[activeLayerMain.value.currentIndex]
-  return frame?.timestamp ?? undefined
-})
-
-function y(side: 'left' | 'right') {
-  return side
-}
+const currentCursorTime = computed(() => activeLayerMain.value?.currentTimestamp ?? undefined)
 
 const selectedCml = computed(() => {
   if (!cmlData.selectedCmlId) return null
@@ -46,19 +44,19 @@ const seriesData = computed(() => {
     subplotIndex: number
     yAxisSide: 'left' | 'right'
   }> = [
-      {
-        name: 'Weather station rainfall',
-        data: weatherData.currentPrecipitation,
-        subplotIndex: 0,
-        yAxisSide: y('left'),
-      },
-      {
-        name: 'Weather station temp',
-        data: weatherData.currentTemperature,
-        subplotIndex: 0,
-        yAxisSide: y('right'),
-      },
-    ]
+    {
+      name: 'Weather station rainfall',
+      data: weatherData.currentPrecipitation,
+      subplotIndex: 0,
+      yAxisSide: 'left',
+    },
+    {
+      name: 'Weather station temp',
+      data: weatherData.currentTemperature,
+      subplotIndex: 0,
+      yAxisSide: 'right',
+    },
+  ]
 
   // Logged-in users: full internal plots
   if (auth.hasFullLinkAccess) {
@@ -67,80 +65,51 @@ const seriesData = computed(() => {
         name: 'TRSL A',
         data: selectedCml.value?.trslA ?? [],
         subplotIndex: 1,
-        yAxisSide: y('left'),
+        yAxisSide: 'left',
       },
       {
         name: 'TRSL B',
         data: selectedCml.value?.trslB ?? [],
         subplotIndex: 1,
-        yAxisSide: y('left'),
+        yAxisSide: 'left',
       },
       {
         name: 'HW temp A',
         data: selectedCml.value?.temperatureA ?? [],
         subplotIndex: 1,
-        yAxisSide: y('right'),
+        yAxisSide: 'right',
       },
       {
         name: 'HW temp B',
         data: selectedCml.value?.temperatureB ?? [],
         subplotIndex: 1,
-        yAxisSide: y('right'),
+        yAxisSide: 'right',
       },
     )
-
-    if (isRainRoute.value) {
-      data.push({
-        name: 'Rain intensity',
-        data: selectedCml.value?.rainIntensity ?? [],
-        subplotIndex: 2,
-        yAxisSide: y('left'),
-      })
-    }
-
-    if (isTempRoute.value) {
-      data.push(
-        {
-          name: 'Pred temp A',
-          data: selectedCml.value?.tempPredA ?? [],
-          subplotIndex: 2,
-          yAxisSide: y('left'),
-        },
-        {
-          name: 'Pred temp B',
-          data: selectedCml.value?.tempPredB ?? [],
-          subplotIndex: 2,
-          yAxisSide: y('left'),
-        },
-      )
-    }
-
-    return data
   }
 
-  if (auth.hasBasicLinkAccess) {
+  if (auth.hasFullLinkAccess || auth.hasBasicLinkAccess) {
+    const subplotIndex = auth.hasFullLinkAccess ? 2 : 1
     if (isRainRoute.value) {
       data.push({
         name: 'Rain intensity',
         data: selectedCml.value?.rainIntensity ?? [],
-        subplotIndex: 1,
-        yAxisSide: y('left'),
+        subplotIndex,
+        yAxisSide: 'left',
       })
-    }
-
-    if (isTempRoute.value) {
+    } else if (isTempRoute.value) {
       data.push(
         {
           name: 'Pred temp A',
           data: selectedCml.value?.tempPredA ?? [],
-          subplotIndex: 1,
-          yAxisSide: y('left'),
+          subplotIndex,
+          yAxisSide: 'left',
         },
         {
           name: 'Pred temp B',
           data: selectedCml.value?.tempPredB ?? [],
-          subplotIndex: 1,
-          yAxisSide: y('left'),
+          subplotIndex,
+          yAxisSide: 'left',
         },
       )
     }
@@ -149,115 +118,311 @@ const seriesData = computed(() => {
   return data
 })
 
-const hasAnyPlotSelection = computed(() => {
-  return Boolean(weatherData.selectedStationId || cmlData.selectedCmlId)
-})
+const days = ref(7)
+const expanded = ref(false)
+const activeGroup = ref(0)
+const loading = computed(() => weatherData.loading || cmlData.loading)
+const failed = computed(() => Boolean(weatherData.error || cmlData.error))
+const hasSelection = computed(() => Boolean(weatherData.selectedStationId || cmlData.selectedCmlId))
+const groups = computed(() => [
+  ...new Set(
+    seriesData.value.filter((series) => series.data.length).map((series) => series.subplotIndex),
+  ),
+])
+const selectedGroup = computed(() =>
+  groups.value.includes(activeGroup.value) ? activeGroup.value : groups.value[0],
+)
+const firstTime = computed(() => Date.parse(props.start ?? ''))
+const duration = computed(() => days.value * 86400000)
+const endTime = computed(() => {
+  const latest = Date.parse(props.end ?? '')
+  if (!config.realtime || !currentCursorTime.value || days.value === 7) return latest
 
-function clearStations() {
-  weatherData.clear()
-  if (weatherData.stationIds.length === 0 && cmlData.cmlIds.length === 0) {
-    config.dataPlottingVisible = false
-  }
+  // Keep the time axis still until playback crosses into another period.
+  const age = latest - Date.parse(currentCursorTime.value)
+  const periodsBack = Math.max(0, Math.floor(age / duration.value))
+  const end = latest - periodsBack * duration.value
+  return Math.min(latest, Math.max(firstTime.value + duration.value, end))
+})
+const startTime = computed(() =>
+  config.realtime ? Math.max(firstTime.value, endTime.value - duration.value) : firstTime.value,
+)
+const visibleSeries = computed(() =>
+  seriesData.value
+    .filter((series) => !device.isMobile || series.subplotIndex === selectedGroup.value)
+    .map((series) => ({
+      ...series,
+      data: series.data.filter((point) => {
+        const time = Date.parse(point.time)
+        return time >= startTime.value && time <= endTime.value
+      }),
+    }))
+    .filter((series) => series.data.some((point) => Number.isFinite(point.value))),
+)
+const plotCount = computed(() => new Set(visibleSeries.value.map((s) => s.subplotIndex)).size)
+const estimateAxis = computed(() =>
+  isRainRoute.value ? 'Rain intensity (mm/h)' : 'Temperature (°C)',
+)
+const stationNames = computed(() => new Map(stations.stations.map((s) => [s.gh_id, s.full_name])))
+const sources = computed(() =>
+  [
+    {
+      label: 'Station',
+      ids: weatherData.stationIds,
+      selected: weatherData.selectedStationId,
+      select: weatherData.selectStation,
+      remove: weatherData.removeStation,
+      clear: weatherData.clear,
+    },
+    {
+      label: 'Link',
+      ids: cmlData.cmlIds,
+      selected: cmlData.selectedCmlId,
+      select: cmlData.selectCml,
+      remove: cmlData.removeCml,
+      clear: cmlData.clear,
+    },
+  ].filter((source) => {
+    if (!source.ids.length) return false
+    // On a phone the measurement tabs also select which source to show.
+    if (!device.isMobile || groups.value.length < 2 || !groups.value.includes(0)) return true
+    return source.label === (selectedGroup.value === 0 ? 'Station' : 'Link')
+  }),
+)
+
+function sourceName(label: string, id: string | null) {
+  const name = label === 'Station' && id ? stationNames.value.get(id) : undefined
+  return name ? name + ' (' + id + ')' : id
 }
 
-function clearLinks() {
-  cmlData.clear()
-  if (weatherData.stationIds.length === 0 && cmlData.cmlIds.length === 0) {
-    config.dataPlottingVisible = false
-  }
+function groupName(index: number) {
+  if (index === 0) return 'Station'
+  if (index === 1 && auth.hasFullLinkAccess) return 'Link'
+  return isRainRoute.value ? 'Rain estimate' : 'Temperature estimate'
 }
 
-const publicSecondAxisName = computed(() => {
-  if (isRainRoute.value) return 'Rain int. (mm/h)'
-  if (isTempRoute.value) return 'Temperature (°C)'
-  return ''
+function close() {
+  config.dataPlottingVisible = false
+  expanded.value = false
+}
+
+watch(
+  () => weatherData.selectedStationId,
+  (id) => {
+    if (id) activeGroup.value = 0
+  },
+)
+watch(
+  () => cmlData.selectedCmlId,
+  (id) => {
+    if (id) activeGroup.value = 1
+  },
+)
+watch(hasSelection, (selected) => {
+  if (!selected && !loading.value) close()
 })
-
-const visibleSubplotCount = computed(() => {
-  if (auth.hasFullLinkAccess) return 3
-  if (auth.hasBasicLinkAccess) return 2
-  return 1
-})
-
-const plottingContainerClass = computed(() => {
-  if (visibleSubplotCount.value === 1) {
-    return 'h-[220px] md:h-[240px]'
-  }
-
-  if (visibleSubplotCount.value === 2) {
-    return 'h-[280px] md:h-[300px]'
-  }
-
-  return 'h-[320px] md:h-[360px]'
-})
+watch(
+  () => config.dataPlottingVisible,
+  (visible) => {
+    if (!visible) expanded.value = false
+  },
+)
 </script>
-
 <template>
-  <div v-if="(weatherData.stationIds.length > 0 || cmlData.cmlIds.length > 0) && config.start && config.end"
-    class="absolute bottom-3 z-25 flex w-[calc(100%-1.5rem)] flex-col gap-1 md:bottom-38 md:max-w-[1000px]"
-    :class="plottingContainerClass">
-    <div class="flex h-8 items-center justify-between gap-2">
-      <div class="rounded-md bg-gray-800/50 px-3 py-0.5 text-xs text-white backdrop-blur-xs md:py-1 md:text-sm">
-        Stations
+  <section
+    v-if="start && end && (hasSelection || loading || failed)"
+    class="map-plots"
+    :class="{ enlarged: expanded }"
+    :style="{ '--plots': Math.max(1, plotCount) }"
+    aria-label="Time series"
+    @keydown.esc="close"
+  >
+    <div class="plot-header">
+      <strong>Time series</strong>
+      <div v-if="config.realtime" class="periods" role="group" aria-label="Time series range">
+        <button v-for="n in [1, 3, 7]" :key="n" :aria-pressed="days === n" @click="days = n">
+          {{ n === 1 ? '24 h' : n + ' days' }}
+        </button>
       </div>
-
-      <div class="flex-1 overflow-x-auto whitespace-nowrap">
-        <div class="flex gap-x-2">
-          <button v-for="stationId in weatherData.stationIds" :key="stationId"
-            class="inline-block cursor-pointer rounded-md px-3 py-0.5 text-xs font-medium md:py-1 md:text-sm" :class="stationId === weatherData.selectedStationId
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-              " @click="weatherData.selectStation(stationId)" @dblclick.stop="weatherData.removeStation(stationId)">
-            {{ stationId }}
-          </button>
-        </div>
-      </div>
-
-      <button v-if="weatherData.stationIds.length > 0"
-        class="shrink-0 cursor-pointer rounded-md bg-red-600 px-3 py-0.5 text-xs text-white hover:bg-red-700 md:py-1 md:text-sm"
-        @click="clearStations">
-        Clear
+      <span class="zone">{{ config.datetimeFormat === 'UTC' ? 'UTC' : 'Local' }}</span>
+      <button
+        class="plot-action"
+        :aria-label="expanded ? 'Restore charts' : 'Expand charts'"
+        :title="expanded ? 'Restore charts' : 'Expand charts'"
+        @click="expanded = !expanded"
+      >
+        <Minimize2 v-if="expanded" :size="17" /><Maximize2 v-else :size="17" />
+      </button>
+      <button class="plot-action" aria-label="Close charts" title="Close charts" @click="close">
+        <X :size="19" />
       </button>
     </div>
-
-    <div v-if="start && end" class="flex flex-1 flex-col items-center justify-center rounded-md bg-gray-800 p-2">
-      <div v-if="weatherData.loading || cmlData.loading" class="animate-pulse text-sm text-gray-300">
-        Loading data...
+    <div class="sources" v-if="hasSelection">
+      <div v-for="source in sources" :key="source.label" class="source">
+        <span>{{ source.label }}</span>
+        <select
+          v-if="source.ids.length > 1"
+          :aria-label="'Selected ' + source.label.toLowerCase()"
+          :value="source.selected"
+          @change="source.select(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="id in source.ids" :key="id" :value="id">
+            {{ sourceName(source.label, id) }}
+          </option>
+        </select>
+        <strong v-else class="source-name">
+          {{ sourceName(source.label, source.selected) }}
+        </strong>
+        <button
+          v-if="source.ids.length > 1"
+          @click="source.remove(source.selected!)"
+          :aria-label="'Remove selected ' + source.label.toLowerCase()"
+        >
+          Remove
+        </button>
+        <button
+          :aria-label="'Clear ' + source.label.toLowerCase() + ' selection'"
+          @click="source.clear()"
+        >
+          {{ source.ids.length > 1 ? 'Clear all' : 'Clear' }}
+        </button>
       </div>
-
-      <MultiPlot v-else-if="hasAnyPlotSelection && isRainRoute" :seriesData="seriesData" :xMin="start" :xMax="end"
-        :cursorTime="currentCursorTime" :topLeftAxisName="'Rainfall (mm)'" :topRightAxisName="'Temperature (°C)'"
-        :bottomLeftAxisName="auth.hasFullLinkAccess ? 'TRSL (dB)' : publicSecondAxisName"
-        :bottomRightAxisName="auth.hasFullLinkAccess ? 'Temperature (°C)' : ''" :thirdLeftAxisName="'Rain int. (mm/h)'" />
-
-      <MultiPlot v-else-if="hasAnyPlotSelection && isTempRoute" :seriesData="seriesData" :xMin="start" :xMax="end"
-        :cursorTime="currentCursorTime" :topLeftAxisName="'Rainfall (mm)'" :topRightAxisName="'Temperature (°C)'"
-        :bottomLeftAxisName="auth.hasFullLinkAccess ? 'TRSL (dB)' : publicSecondAxisName"
-        :bottomRightAxisName="auth.hasFullLinkAccess ? 'Temperature (°C)' : ''" :thirdLeftAxisName="'Temperature (°C)'" />
     </div>
-
-    <div class="flex h-8 items-center justify-between gap-2">
-      <div class="rounded-md bg-gray-800/50 px-3 py-0.5 text-xs text-white backdrop-blur-xs md:py-1 md:text-sm">
-        Links
-      </div>
-
-      <div class="flex-1 gap-x-2 overflow-x-auto whitespace-nowrap">
-        <div class="flex gap-x-2">
-          <button v-for="cmlId in cmlData.cmlIds" :key="cmlId"
-            class="inline-block cursor-pointer rounded-md px-3 py-0.5 text-xs font-medium md:py-1 md:text-sm" :class="cmlId === cmlData.selectedCmlId
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-              " @click="cmlData.selectCml(cmlId)" @dblclick.stop="cmlData.removeCml(cmlId)">
-            {{ cmlId }}
-          </button>
-        </div>
-      </div>
-
-      <button v-if="cmlData.cmlIds.length > 0"
-        class="shrink-0 cursor-pointer rounded-md bg-red-600 px-3 py-0.5 text-xs text-white hover:bg-red-700 md:py-1 md:text-sm"
-        @click="clearLinks">
-        Clear
+    <div
+      v-if="device.isMobile && groups.length > 1"
+      class="periods"
+      role="group"
+      aria-label="Measurements"
+    >
+      <button
+        v-for="group in groups"
+        :key="group"
+        :aria-pressed="selectedGroup === group"
+        @click="activeGroup = group"
+      >
+        {{ groupName(group) }}
       </button>
     </div>
-  </div>
+    <span v-if="loading" class="plot-status" role="status">Loading measurements…</span>
+    <span v-else-if="failed && !hasSelection" class="plot-status" role="alert"
+      >Could not load measurements.</span
+    >
+    <span v-else-if="!visibleSeries.length" class="plot-status" role="status"
+      >No measurements in this period.</span
+    >
+    <div v-else class="chart-body">
+      <MultiPlot
+        :key="visibleSeries.map((s) => s.name).join('-')"
+        :seriesData="visibleSeries"
+        :xMin="new Date(startTime).toISOString()"
+        :xMax="new Date(endTime).toISOString()"
+        :cursorTime="currentCursorTime"
+        topLeftAxisName="Rainfall (mm)"
+        topRightAxisName="Temperature (°C)"
+        :bottomLeftAxisName="auth.hasFullLinkAccess ? 'TRSL (dB)' : estimateAxis"
+        :bottomRightAxisName="auth.hasFullLinkAccess ? 'Temperature (°C)' : ''"
+        :thirdLeftAxisName="estimateAxis"
+      />
+    </div>
+  </section>
 </template>
+<style scoped>
+.plot-header,
+.periods,
+.sources,
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.plot-header strong {
+  margin-right: auto;
+}
+.plot-header strong,
+.source-name {
+  font-weight: 550;
+}
+.zone {
+  color: var(--muted);
+  margin-right: auto;
+}
+.source {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  color: var(--muted);
+}
+.source-name,
+select {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source select {
+  border: 1px solid var(--border-control);
+  background: var(--surface-inset);
+  padding: var(--s1);
+}
+.plot-header button,
+.source button,
+.source select,
+.periods button {
+  min-height: var(--s6);
+}
+.periods {
+  gap: var(--s1);
+}
+.plot-action,
+.periods button,
+.source button {
+  display: grid;
+  place-items: center;
+  background: var(--surface-inset);
+  padding-inline: var(--s2);
+  color: var(--text);
+  white-space: nowrap;
+}
+.plot-action {
+  min-width: var(--control);
+}
+.source button {
+  color: var(--muted);
+}
+.plot-status {
+  margin: auto;
+}
+.chart-body {
+  flex: 1 0 auto;
+  height: calc(54px + 104px * var(--plots));
+  min-width: 0;
+}
+@media (max-width: 767px), (max-height: 519px) {
+  .sources {
+    flex-direction: column;
+    gap: var(--s1);
+  }
+  .plot-header,
+  .source {
+    gap: var(--s1);
+  }
+  .plot-header button,
+  .source button,
+  .periods button {
+    min-height: var(--control);
+  }
+  .plot-header strong {
+    display: none;
+  }
+  .chart-body {
+    height: 142px;
+  }
+}
+@media (max-height: 440px) and (min-width: 540px) {
+  .chart-body {
+    height: 120px;
+  }
+}
+</style>

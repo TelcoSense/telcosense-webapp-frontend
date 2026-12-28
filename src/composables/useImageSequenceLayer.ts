@@ -1,6 +1,5 @@
 import { api } from '@/api'
 import getSecureConfig from '@/cookies'
-import axios from 'axios'
 import type { AxiosRequestConfig } from 'axios'
 import L from 'leaflet'
 import { computed, markRaw, ref, shallowRef } from 'vue'
@@ -10,6 +9,7 @@ export interface Frame {
   url: string
   objectUrl: string | null
   rain_score?: number
+  median_temperature_c?: number
 }
 
 type CacheEntry = {
@@ -51,6 +51,7 @@ export function useImageSequenceLayer(initialConfig: {
   const currentTimestamp = computed(() => frames.value[currentIndex.value]?.timestamp ?? null)
 
   // ---- request + preload control ----
+  let rangeVersion = 0
   let showReqId = 0
   let showAbort: AbortController | null = null
 
@@ -133,6 +134,7 @@ export function useImageSequenceLayer(initialConfig: {
 
   async function fetchList(start: string | null, end: string | null) {
     if (!start || !end) return
+    const version = ++rangeVersion
     loading.value = true
     error.value = null
 
@@ -147,6 +149,7 @@ export function useImageSequenceLayer(initialConfig: {
         apiUrl.value,
         getRequestConfig({ params: { start, end } }),
       )
+      if (version !== rangeVersion) return
       frames.value = res.data
 
       // precompute ms array for fast binary search
@@ -161,12 +164,12 @@ export function useImageSequenceLayer(initialConfig: {
       // reset index safely
       currentIndex.value = Math.min(currentIndex.value, Math.max(0, frames.value.length - 1))
     } catch (err) {
-      if (!isCanceled(err)) {
+      if (version === rangeVersion && !isCanceled(err)) {
         error.value = err instanceof Error ? err.message : 'Unknown error'
         console.error('Frame fetch error:', err)
       }
     } finally {
-      loading.value = false
+      if (version === rangeVersion) loading.value = false
     }
   }
 
@@ -207,37 +210,15 @@ export function useImageSequenceLayer(initialConfig: {
         ? (showAbort ??= new AbortController())
         : (preloadAbort ??= new AbortController())
 
-    const frameUrl = api.getUri({ url: frame.url })
     const requestConfig: AxiosRequestConfig = getRequestConfig({
       responseType: 'blob',
       signal: controller.signal,
       withCredentials: true,
     } as const)
 
-    if (priority === 'high') {
-      console.log('[image-layer] fetching frame blob', {
-        apiUrl: apiUrl.value,
-        frameUrl,
-        timestamp: frame.timestamp,
-        secure: secure.value,
-      })
-    }
+    const res = await api.get<Blob>(frame.url, requestConfig)
 
-    const res = await axios.get(frameUrl, requestConfig)
-
-    if (priority === 'high') {
-      console.log('[image-layer] fetched frame blob', {
-        apiUrl: apiUrl.value,
-        frameUrl,
-        timestamp: frame.timestamp,
-        status: res.status,
-        contentType: res.headers['content-type'],
-        blobType: res.data?.type,
-        blobSize: res.data?.size,
-      })
-    }
-
-    const objectUrl = URL.createObjectURL(res.data as Blob)
+    const objectUrl = URL.createObjectURL(res.data)
     blobCache.set(frame.timestamp, { objectUrl, lastUsed: performance.now() })
     evictIfNeeded()
     return objectUrl
@@ -381,6 +362,7 @@ export function useImageSequenceLayer(initialConfig: {
     opts?: { windowMs?: number; followLatest?: boolean },
   ) {
     if (!tickStart || !tickEnd) return
+    const version = rangeVersion
 
     if (knownTimestamps.size !== frames.value.length) rebuildKnownSet()
 
@@ -390,6 +372,7 @@ export function useImageSequenceLayer(initialConfig: {
         apiUrl.value,
         getRequestConfig({ params: { start: tickStart, end: tickEnd } }),
       )
+      if (version !== rangeVersion) return
       const got = res.data ?? []
       const wasAtEnd = currentIndex.value >= frames.value.length - 1
       const fresh = got
@@ -499,6 +482,11 @@ export function useImageSequenceLayer(initialConfig: {
   }
 
   function clear() {
+    // A response for the old range must not repopulate the new timeline.
+    rangeVersion++
+    showReqId++
+    loading.value = false
+    frameLoading.value = false
     pause()
     stopPreload()
 

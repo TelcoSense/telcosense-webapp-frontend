@@ -4,12 +4,18 @@ import { createRouter, createWebHistory } from 'vue-router';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to) {
+    if (!to.hash) return { top: 0 }
+    const el = document.getElementById(to.hash.slice(1))
+    if (!el) return false
+    // Router scrolling uses coordinates and skips the section's sticky header offset.
+    return { el, top: parseFloat(getComputedStyle(el).scrollMarginTop) || 0 }
+  },
   routes: [
     {
       path: '/',
       name: 'home',
       component: () => import('../views/HomeView.vue'),
-      meta: { requiresGuest: true },
     },
     {
       path: '/rain',

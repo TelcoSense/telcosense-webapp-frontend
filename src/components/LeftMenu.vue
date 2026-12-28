@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { Icon } from '@iconify/vue'
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-
+import {
+  SatelliteDish,
+  CloudSun,
+  Columns2,
+  ListFilter,
+  Layers,
+  Play,
+  Ruler,
+  ChartLine,
+} from 'lucide-vue-next'
+import { computed, watch } from 'vue'
+import { useDeviceStore } from '@/stores/device'
 import { useActiveLayer } from '@/composables/useActiveLayer'
 import { useAuthStore } from '@/stores/auth'
 import { useCmlDataStore } from '@/stores/cmlData'
@@ -10,99 +18,121 @@ import { useConfigStore } from '@/stores/config'
 import { useLinksStore } from '@/stores/links'
 import { useWeatherDataStore } from '@/stores/weatherData'
 import { useWeatherStationsStore } from '@/stores/weatherStations'
-
-const weatherStations = useWeatherStationsStore()
-const weatherData = useWeatherDataStore()
-const cmlData = useCmlDataStore()
+const stations = useWeatherStationsStore()
+const weather = useWeatherDataStore()
+const cml = useCmlDataStore()
 const links = useLinksStore()
 const config = useConfigStore()
 const auth = useAuthStore()
+const { activeLayerMain } = useActiveLayer()
 
-const route = useRoute()
-const currentRouteName = computed(() => route.name as string)
-
-// pick orange accents on temp route, otherwise default
-const btnClass = computed(() =>
-  currentRouteName.value === 'temp' ? 'menu-btn-orange' : 'menu-btn'
+const device = useDeviceStore()
+const canCompare = computed(() => !device.isMobile)
+watch(
+  canCompare,
+  (available) => {
+    if (!available && config.splitView) {
+      config.secondaryLayerSwitcherVisible = false
+      config.disableSplitView()
+    }
+  },
+  { immediate: true },
 )
 
-const { activeLayerMain } = useActiveLayer()
-const layerMainActive = computed(() => activeLayerMain.value !== null)
+function toggleControl(key: 'layerControlsVisible' | 'barVisible') {
+  if (config.chartsCoverMap) {
+    config.dataPlottingVisible = false
+    config[key] = true
+  } else {
+    config[key] = !config[key]
+  }
+}
+
+function toggleFilters() {
+  config.linkFilterVisible = !config.linkFilterVisible
+  config.mainLayerSwitcherVisible = false
+}
+
+function toggleLayers() {
+  config.mainLayerSwitcherVisible = !config.mainLayerSwitcherVisible
+  config.linkFilterVisible = false
+}
 </script>
-
 <template>
-  <div class="absolute top-14 left-3 flex flex-col gap-y-4 text-gray-300">
-    <div class="flex flex-col gap-y-1">
-      <button v-if="links.hasLinks">
-        <Icon icon="hugeicons:satellite-01" width="38" height="38" :class="[btnClass, { active: !links.hideAll }]"
-          @click="links.hideAll = !links.hideAll" />
-      </button>
-
-      <slot name="up"></slot>
-
-      <button v-if="weatherStations.hasStations">
-        <Icon icon="fluent:weather-cloudy-24-regular" width="38" height="38"
-          :class="[btnClass, { active: !weatherStations.hideAll }]"
-          @click="weatherStations.hideAll = !weatherStations.hideAll" />
-      </button>
-    </div>
-
-    <div class="flex flex-col gap-y-1">
-      <button>
-        <Icon icon="carbon:split-screen" width="38" height="38" class="md:visible hidden md:block"
-          :class="[btnClass, { active: config.splitView }]" @click="config.toggleSplitView()" />
-      </button>
-
-      <button v-if="links.hasLinks && auth.hasFullLinkAccess" id="link-filter-button">
-        <Icon icon="carbon:filter" width="38" height="38" :class="[btnClass, { active: config.linkFilterVisible }]"
-          @click="
-            () => {
-              config.linkFilterVisible = !config.linkFilterVisible
-              config.mainLayerSwitcherVisible = false
-            }
-          " />
-      </button>
-
-      <button id="layer-button-main">
-        <Icon icon="solar:map-outline" width="38" height="38"
-          :class="[btnClass, { active: config.mainLayerSwitcherVisible }]" @click="
-            () => {
-              config.mainLayerSwitcherVisible = !config.mainLayerSwitcherVisible
-              config.linkFilterVisible = false
-            }
-          " />
-      </button>
-
-      <button v-if="layerMainActive">
-        <Icon icon="dashicons:controls-play" width="38" height="38"
-          :class="[btnClass, { active: config.layerControlsVisible }]"
-          @click="config.layerControlsVisible = !config.layerControlsVisible" />
-      </button>
-
-      <button v-if="layerMainActive">
-        <Icon icon="lsicon:measure-outline" width="38" height="38" :class="[btnClass, { active: config.barVisible }]"
-          @click="config.barVisible = !config.barVisible" />
-      </button>
-
-      <button v-if="
-        (weatherData.stationIds.length > 0 || cmlData.cmlIds.length > 0) &&
-        config.start &&
-        config.end
-      ">
-        <Icon icon="iconoir:graph-up" width="38" height="38" :class="[
-          btnClass,
-          {
-            active:
-              (weatherData.stationIds.length > 0 ||
-                cmlData.cmlIds.length > 0) &&
-              config.dataPlottingVisible &&
-              config.start &&
-              config.end,
-          },
-        ]" @click="config.dataPlottingVisible = !config.dataPlottingVisible" />
-      </button>
-
-      <slot name="down"></slot>
-    </div>
+  <div class="map-tools" role="group" aria-label="Map controls">
+    <button
+      v-if="links.hasLinks"
+      title="Microwave links"
+      aria-label="Microwave links"
+      :aria-pressed="!links.hideAll"
+      @click="links.hideAll = !links.hideAll"
+    >
+      <SatelliteDish />
+    </button>
+    <button
+      v-if="stations.hasStations"
+      title="Weather stations"
+      aria-label="Weather stations"
+      :aria-pressed="!stations.hideAll"
+      @click="stations.hideAll = !stations.hideAll"
+    >
+      <CloudSun />
+    </button>
+    <button
+      v-if="canCompare"
+      title="Compare maps"
+      aria-label="Compare maps"
+      :aria-pressed="config.splitView"
+      @click="config.toggleSplitView"
+    >
+      <Columns2 />
+    </button>
+    <button
+      v-if="links.hasLinks && auth.hasFullLinkAccess"
+      id="link-filter-button"
+      title="Filter links"
+      aria-label="Filter links"
+      :aria-expanded="config.linkFilterVisible"
+      @click="toggleFilters"
+    >
+      <ListFilter />
+    </button>
+    <button
+      id="layer-button-main"
+      title="Map layers"
+      aria-label="Map layers"
+      :aria-expanded="config.mainLayerSwitcherVisible"
+      @click="toggleLayers"
+    >
+      <Layers />
+    </button>
+    <button
+      v-if="activeLayerMain"
+      title="Playback controls"
+      aria-label="Playback controls"
+      :aria-pressed="config.layerControlsVisible && !config.chartsCoverMap"
+      @click="toggleControl('layerControlsVisible')"
+    >
+      <Play />
+    </button>
+    <button
+      v-if="activeLayerMain"
+      title="Legend"
+      aria-label="Legend"
+      :aria-pressed="config.showLegend"
+      @click="toggleControl('barVisible')"
+    >
+      <Ruler />
+    </button>
+    <button
+      v-if="(weather.stationIds.length || cml.cmlIds.length) && config.start && config.end"
+      title="Charts"
+      aria-label="Charts"
+      :aria-expanded="config.dataPlottingVisible"
+      @click="config.dataPlottingVisible = !config.dataPlottingVisible"
+    >
+      <ChartLine />
+    </button>
+    <slot name="down" />
   </div>
 </template>

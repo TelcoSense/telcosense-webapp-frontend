@@ -8,7 +8,7 @@ import { api } from '@/api'
 import getSecureConfig from '@/cookies'
 import { datetimeFormat, toUtcDate } from '@/utils'
 
-import { useConfigStore } from '@/stores/config'
+import { historicRainCalculationEnabled, useConfigStore } from '@/stores/config'
 import { useLayersStore } from '@/stores/layers'
 
 import { useActiveLayer } from '@/composables/useActiveLayer'
@@ -109,6 +109,7 @@ async function viewCalculation(calc: Calculation) {
 }
 
 async function startRainCalculation() {
+  if (!historicRainCalculationEnabled) return
   try {
     if (data.value.name && selectedStart.value && selectedEnd.value && props.linkIds) {
       const startUtc =
@@ -199,7 +200,7 @@ function applyCustomRange(start: string, end: string) {
 }
 
 watch(
-  () => props.showHistoric,
+  () => historicRainCalculationEnabled && props.showHistoric,
   (visible) => {
     if (visible) {
       rainCalculations()
@@ -223,7 +224,7 @@ const canStart = computed(() => {
 </script>
 
 <template>
-  <div v-if="showHistoric && !config.realtime"
+  <div v-if="historicRainCalculationEnabled && showHistoric && !config.realtime"
     class="absolute top-14 left-32 z-50 w-3xl rounded-md bg-gray-800 p-2 text-sm text-white backdrop-blur-xs">
     <div class="w-full border-b border-gray-600 pb-1.5 text-white">User calculations</div>
 

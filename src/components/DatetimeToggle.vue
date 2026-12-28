@@ -1,25 +1,51 @@
 <script setup lang="ts">
-import { useConfigStore } from '@/stores/config';
-const config = useConfigStore()
+import { useConfigStore } from '@/stores/config'
 
-function toggle() {
-  config.toggleDatetimeFormat()
-}
+const config = useConfigStore()
 </script>
 
 <template>
-  <div class="flex h-8 items-center rounded-md border border-gray-600  px-1 blurred-bg select-none">
-    <!-- left label -->
-    <span class="text-xs text-white"> UTC </span>
-    <!-- toggle switch -->
-    <label class="relative inline-flex h-8 w-12 cursor-pointer items-center justify-center">
-      <input type="checkbox" class="peer sr-only" :checked="config.datetimeFormat === 'Europe/Prague'"
-        @change="toggle" />
-      <div class="h-5 w-9 rounded-full bg-gray-700 transition-colors"></div>
-      <div class="absolute top-2 left-2 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4">
-      </div>
-    </label>
-    <!-- right label -->
-    <span class="text-xs text-white"> Local </span>
-  </div>
+  <label class="choice timezone" title="Switch between UTC and local time in Prague">
+    <span :class="{ active: config.datetimeFormat === 'UTC' }">UTC</span>
+    <input
+      type="checkbox"
+      role="switch"
+      aria-label="Use local time in Prague"
+      :checked="config.datetimeFormat === 'Europe/Prague'"
+      @change="config.toggleDatetimeFormat"
+    />
+    <span :class="{ active: config.datetimeFormat === 'Europe/Prague' }">Local</span>
+  </label>
 </template>
+
+<style scoped>
+.timezone {
+  padding-inline: var(--s2);
+  background: var(--surface);
+  border: 1px solid var(--border-control);
+  font-size: var(--caption-size);
+  color: var(--muted);
+  user-select: none;
+}
+.active {
+  color: var(--text);
+}
+.timezone input {
+  cursor: pointer;
+}
+.timezone input:checked {
+  background: var(--text);
+  border-color: var(--text);
+}
+.timezone input:checked::after {
+  background: var(--surface-inset);
+}
+.timezone input::after {
+  transition: transform 150ms ease;
+}
+.timezone input[role='switch']:checked::after {
+  left: 2px;
+  right: auto;
+  transform: translateX(calc(var(--s6) - var(--s4)));
+}
+</style>

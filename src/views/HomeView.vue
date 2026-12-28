@@ -1,139 +1,503 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
-import { useRouter } from 'vue-router'
+import BuildVersions from '@/components/BuildVersions.vue'
+import { computed, useTemplateRef } from 'vue'
+import { useElementSize, useWindowScroll } from '@vueuse/core'
+import HardwareSection from '@/components/HardwareSection.vue'
+import ProjectTimeline from '@/components/ProjectTimeline.vue'
+import StationPreview from '@/components/StationPreview.vue'
+import chistEra from '@/assets/chist-era.svg'
+import campus from '@/assets/feec-campus.svg'
+import PublicHeader from '@/components/PublicHeader.vue'
+import logo from '@telcosense/design/assets/telcosense-logo-v3.svg'
+import university from '@telcosense/design/assets/utko-dark.png'
+import eu from '@telcosense/design/assets/nextgenerationeu-dark.png'
+import tacr from '@telcosense/design/assets/tacr.png'
 
-const router = useRouter()
+// Fade the intro text as it passes behind the transparent sticky navigation.
+const hero = useTemplateRef('hero')
+const { height } = useElementSize(hero)
+const { y } = useWindowScroll()
+const covered = computed(() => Math.min(y.value, height.value) + 'px')
 
-watchEffect(() => {
-  document.title = 'TelcoSense'
-})
-
-function goRain() {
-  router.push({ name: 'rain' })
-}
-
-function goTemp() {
-  router.push({ name: 'temp' })
-}
-
-function goLogin() {
-  router.push({ path: '/login' })
-}
+document.title = 'TelcoSense Research Group'
+const members = [
+  {
+    name: 'Petr Musil',
+    lead: true,
+    work: 'Coordinates the group’s research and manages its projects. He advises on hardware development and contributes to the mechanical design of monitoring stations and data loggers.',
+  },
+  {
+    name: 'Matěj Ištvánek',
+    work: 'Develops software for analyzing and visualizing sensor data, specializes in audio processing and machine learning, and helps write firmware for field instruments.',
+  },
+  {
+    name: 'Štěpán Miklánek',
+    work: 'Designs hardware and writes firmware for field instruments, develops tools for visualizing environmental data and contributes to machine learning projects.',
+  },
+  {
+    name: 'Vojtěch Smejkal',
+    work: 'Designs and 3D prints instrument enclosures and maintains the group’s server infrastructure. He is interested in unifying CML data collection across network providers.',
+  },
+]
 </script>
-
 <template>
-  <div class="font-inter min-h-[100svh] bg-black text-white overflow-hidden">
-    <!-- background -->
-    <div class="pointer-events-none fixed inset-0">
-      <!-- base -->
-      <div class="absolute inset-0 bg-gradient-to-b from-black via-slate-950 to-black"></div>
-
-      <!-- spotlight -->
-      <div class="absolute inset-0"
-        style="background: radial-gradient(circle at 50% 35%, rgba(59,130,246,0.18), transparent 55%);"></div>
-
-      <!-- glows -->
-      <div class="absolute -top-40 left-1/2 h-[680px] w-[680px] -translate-x-1/2
-               rounded-full bg-blue-500/30 blur-3xl"></div>
-
-      <div class="absolute -bottom-60 left-1/2 -translate-x-1/2 h-[780px] w-[780px]
-               rounded-full bg-blue-600/20 blur-3xl"></div>
-
-      <!-- grid -->
-      <div class="absolute inset-0 opacity-[0.08]" style="
-          background-image:
-            linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
-          background-size: 48px 48px;
-        "></div>
-
-      <!-- scanlines -->
-      <div class="absolute inset-0 opacity-[0.06]" style="
-          background-image: repeating-linear-gradient(
-            to bottom,
-            rgba(255,255,255,0.10) 0px,
-            rgba(255,255,255,0.10) 1px,
-            transparent 2px,
-            transparent 7px
-          );
-        "></div>
-
-      <!-- vignette -->
-      <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/50"></div>
+  <PublicHeader hero-logo-id="intro-logo" />
+  <main>
+    <div class="hero" ref="hero">
+      <div class="intro container" :style="{ '--covered': covered }">
+        <h1 class="display">
+          <img id="intro-logo" :src="logo" width="8580" height="1638" alt="TelcoSense" />
+          <span class="mono">Research Group</span>
+        </h1>
+        <div class="overview">
+          <p>
+            We use <strong>commercial microwave links (CMLs)</strong> in mobile networks to map
+            rainfall and air temperature across Czechia. We estimate average rainfall along each
+            link by measuring how much rain weakens the signal between its antennas. The radios at
+            either end also monitor their own temperature. We train models to estimate outdoor air
+            temperature from those readings.
+          </p>
+          <p>
+            For a closer look at individual sites, we design and build our own
+            <strong>environmental sensors</strong>. Our solar-powered stations let us monitor local
+            conditions far from the power grid. In protected areas, we use illuminance loggers to
+            track how light levels change over time. We’re also developing an acoustic logger to
+            study how wildlife, weather and human activity shape the soundscape.
+          </p>
+        </div>
+      </div>
     </div>
-
-    <main class="relative flex min-h-[100svh] flex-col items-center justify-center px-4 py-8">
-      <!-- title -->
-      <h1 class="mb-3 text-center text-4xl font-extrabold tracking-tight sm:text-5xl">
-        <span class="bg-gradient-to-r from-blue-200 via-white to-orange-200 bg-clip-text text-transparent">
-          TelcoSense
-        </span>
-      </h1>
-
-      <!-- dashboards -->
-      <div class="mb-3 flex w-full max-w-[280px] gap-3 sm:max-w-md">
-        <button @click="goRain" class="flex-1 rounded-lg border border-blue-500/40 bg-blue-500/10 px-2 py-1.5
-                 text-sm text-blue-200 shadow-sm shadow-blue-500/30
-                 cursor-pointer transition
-                 hover:bg-blue-500/20 hover:border-blue-400/60 hover:shadow-blue-500/50
-                 active:scale-[0.97]">
-          TelcoRain
-        </button>
-
-        <button @click="goTemp" class="flex-1 rounded-lg border border-orange-500/40 bg-orange-500/10 px-2 py-1.5
-                 text-sm text-orange-200 shadow-sm shadow-orange-500/30
-                 cursor-pointer transition
-                 hover:bg-orange-500/20 hover:border-orange-400/60 hover:shadow-orange-500/50
-                 active:scale-[0.97]">
-          TelcoTemp
-        </button>
+    <section class="tools container" id="weather">
+      <h2>Weather maps</h2>
+      <div class="destinations">
+        <RouterLink to="/rain" target="_blank" rel="noopener noreferrer">
+          <h3>TelcoRain</h3>
+          <p>
+            Rain weakens microwave signals between antennas. TelcoRain uses that signal loss to
+            estimate where it’s raining and how heavily.
+          </p>
+          <span>Open rainfall map</span>
+        </RouterLink>
+        <RouterLink to="/temp" target="_blank" rel="noopener noreferrer">
+          <h3>TelcoTemp</h3>
+          <p>
+            TelcoTemp uses sensors inside microwave radios to estimate outdoor air temperature
+            between weather stations.
+          </p>
+          <span>Open temperature map</span>
+        </RouterLink>
       </div>
-
-      <!-- acknowledgement card -->
-      <div class="w-full max-w-[280px] sm:max-w-md rounded-xl sm:rounded-2xl
-               border border-white/10 bg-white/5 p-4 sm:p-5
-               backdrop-blur-xl shadow-2xl shadow-black/60">
-
-        <div class="mb-2 text-center text-[12px]  tracking-[0.22em] text-blue-200/90">
-          ACKNOWLEDGEMENT
-        </div>
-
-        <!-- text -->
-        <div class="text-[11px] leading-relaxed text-white/90 text-justify mb-3 ">
-          This output was financed through the projects
-          “Precipitation Detection and Quantification System Based on Networks of Microwave Links”
-          (SS06020416) and
-          “Spatial Air Temperature Monitoring Using Microwave Links Data” (SS07020434),
-          which are co-funded with state support from the Technology Agency of the Czech Republic
-          under the Environment for Life Programme and further funded within the National Recovery Plan
-          from the European Recovery and Resilience Facility.
-        </div>
-
-        <!-- logos -->
-        <div class="flex items-center justify-center gap-2 flex-row sm:gap-6">
-          <img src="@/assets/eu.png" alt="European Union" class="h-10 sm:h-15 w-auto object-contain" />
-          <img src="@/assets/tacr.png" alt="Technology Agency of the Czech Republic"
-            class="h-9 sm:h-14 w-auto object-contain" />
-        </div>
-
+    </section>
+    <section class="section station-section container" id="station">
+      <div class="station-copy stack">
+        <h2>Brno weather station</h2>
+        <p>
+          We operate a weather station on the roof of our building at Technická 12 in Brno. It
+          measures air temperature, humidity, wind and precipitation.
+        </p>
+        <p class="muted">
+          Explore the past 12 hours of measurements at
+          <a
+            class="text-link"
+            href="https://meteo.telcosense.cz"
+            target="_blank"
+            rel="noopener noreferrer"
+            >meteo.telcosense.cz</a
+          >
+        </p>
+        <p class="muted">
+          For detailed station data, sign in to
+          <a
+            class="text-link"
+            href="https://grafana.telcorain.cz"
+            target="_blank"
+            rel="noopener noreferrer"
+            >grafana.telcorain.cz</a
+          >
+          with your BUT account or
+          <a class="text-link" href="mailto:musilp@vut.cz?subject=Station%20data%20access"
+            >request access</a
+          >. If you need longer historical time series for research, you can request InfluxDB
+          access.
+        </p>
       </div>
-
-      <!-- internal access -->
-      <button @click="goLogin" class="mt-3 w-full max-w-[280px] sm:max-w-md
-               rounded-lg sm:rounded-xl border border-blue-500/30
-               bg-blue-500/15 py-1.5 text-sm
-               shadow-sm shadow-blue-500/20
-               cursor-pointer transition
-               hover:bg-blue-500/20 hover:border-blue-400/60 hover:shadow-blue-500/40
-               active:scale-[0.98]">
-        Internal access
-      </button>
-
-      <a href="https://about.telcosense.cz" target="_blank" rel="noopener" class="mt-4 text-xs tracking-wide text-blue-300/80
-         hover:text-blue-200 underline
-         transition">
-        About TelcoSense
-      </a>
-    </main>
-  </div>
+      <StationPreview />
+    </section>
+    <HardwareSection />
+    <section class="section team container" id="team">
+      <div>
+        <p class="eyebrow">Department of Telecommunications</p>
+        <h2>Our team</h2>
+      </div>
+      <ul class="members">
+        <li v-for="member in members" :key="member.name">
+          <h3 class="h4 row">
+            {{ member.name }}
+            <span v-if="member.lead" class="eyebrow">Team lead</span>
+          </h3>
+          <p class="muted">{{ member.work }}</p>
+        </li>
+      </ul>
+    </section>
+    <section class="section collaboration container" id="collaboration">
+      <h2>Collaboration</h2>
+      <div class="stack measure">
+        <p>
+          If you’re planning a bachelor’s or master’s thesis, we’d be happy to discuss a topic with
+          you. We also welcome joint projects in environmental monitoring, from developing sensor
+          hardware to building software that visualizes field measurements.
+        </p>
+        <p>Contact us at <a class="text-link" href="mailto:musilp@vut.cz">musilp@vut.cz</a></p>
+      </div>
+    </section>
+    <div id="research"><ProjectTimeline /></div>
+  </main>
+  <footer class="public-footer">
+    <div class="container">
+      <div class="footer-body">
+        <dl class="credit-row funding">
+          <dt>Research funding</dt>
+          <dd>
+            <p>
+              Through the <strong>Environment for Life Programme</strong>, the Technology Agency of
+              the Czech Republic co-funded “Precipitation detection and quantification system based
+              on networks of microwave links” (SS06020416) and “Spatial Air Temperature Monitoring
+              Using Microwave Links Data” (SS07020434). Both projects also received funding from the
+              European Union’s Recovery and Resilience Facility through the Czech National Recovery
+              Plan.
+            </p>
+            <p>
+              The agency’s <strong>SIGMA Programme</strong> funds the Czech contribution to
+              “Multidimensional data analysis for the management of river ecosystems through
+              multiscale automatic tools” (TQ14000002) under international grant
+              <span class="inline-block">CHIST-ERA-23-MultiGIS-06</span>.
+            </p>
+            <p>
+              The <strong>Environment for Life 2 Programme</strong> supports “Autonomous Multisensor
+              System for Monitoring Disturbances and Interference in Protected Areas” (SQ02010256).
+            </p>
+            <div class="credit-logos">
+              <img :src="eu" alt="Funded by the European Union – NextGenerationEU" />
+              <img :src="tacr" alt="Technology Agency of the Czech Republic" />
+              <a
+                href="https://www.chistera.eu/projects-call-2023"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img :src="chistEra" alt="CHIST-ERA" width="177" height="51" />
+              </a>
+            </div>
+          </dd>
+        </dl>
+        <dl class="credit-row">
+          <dt>Brno University of Technology</dt>
+          <dd>
+            <p>
+              Department of Telecommunications<br />Faculty of Electrical Engineering and
+              Communication
+            </p>
+            <div class="credit-logos group-logos">
+              <img :src="university" alt="Brno University of Technology" />
+              <img class="group-logo" :src="logo" alt="TelcoSense" />
+            </div>
+          </dd>
+        </dl>
+        <figure>
+          <img
+            :src="campus"
+            loading="lazy"
+            width="1040"
+            height="760"
+            alt="Faculty of Electrical Engineering and Communication at Brno University of Technology"
+          />
+          <figcaption class="caption row between">
+            <a
+              class="text-link"
+              href="https://www.google.com/maps/search/?api=1&amp;query=Faculty+of+Electrical+Engineering+and+Communication%2C+Brno+University+of+Technology%2C+Brno%2C+Czechia"
+              aria-label="FEEC, Brno on Google Maps"
+              target="_blank"
+              rel="noopener noreferrer"
+              >FEEC, Brno</a
+            >
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              >© OpenStreetMap contributors</a
+            >
+          </figcaption>
+        </figure>
+      </div>
+      <BuildVersions />
+    </div>
+  </footer>
 </template>
+<style scoped>
+.hero {
+  position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid var(--border);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--header) - 1px) 0 0;
+  z-index: -1;
+  background: linear-gradient(100deg, #0d1e2bb8, #081b202b 85%), var(--gradient-sea-glass);
+}
+.intro {
+  padding-block: clamp(var(--s7), 4.5vw, var(--s8));
+  mask-image: linear-gradient(transparent var(--covered), black calc(var(--covered) + var(--s4)));
+}
+h1 {
+  text-align: center;
+}
+h1 img {
+  width: min(6.25em, 100%);
+  height: auto;
+  margin-inline: auto;
+  filter: var(--logo-filter);
+}
+h1 .mono {
+  display: block;
+  margin-top: var(--s2);
+  color: var(--accent);
+  font-size: 0.325em;
+  font-weight: 450;
+  letter-spacing: 0.39em;
+  text-indent: 0.39em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s7);
+  margin-top: var(--s6);
+  text-wrap: pretty;
+}
+.overview strong,
+.funding strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.tools,
+.station-section {
+  scroll-margin-top: var(--header);
+  padding-block: var(--s7);
+}
+.station-section,
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.station-section {
+  align-items: center;
+}
+.station-copy {
+  max-width: 48ch;
+}
+@media (width > 840px) {
+  .station-copy {
+    order: 1;
+    justify-self: center;
+  }
+}
+.destinations {
+  margin-top: var(--s5);
+}
+.destinations a {
+  --product: var(--rain);
+  --tile: var(--gradient-blue-hour);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  align-items: flex-start;
+  font-size: var(--ui-size);
+  padding: var(--s5) var(--s6);
+
+  color: var(--text);
+  border-left: 3px solid var(--product);
+  background:
+    radial-gradient(
+      ellipse at 120% 110%,
+      color-mix(in srgb, var(--product) 46%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(90deg, #0b1528aa, #10171b59), var(--tile);
+}
+.destinations a:last-child {
+  --product: var(--temp);
+  --tile: linear-gradient(155deg, #341c23, #5c3029 35%, #874833 75%, #9f573a);
+}
+.destinations h3 {
+  font-size: var(--h2-size);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  color: var(--product);
+}
+.destinations p {
+  max-width: 56ch;
+  font-size: var(--ui-size);
+  line-height: 1.5;
+}
+.destinations span {
+  margin-top: auto;
+  padding-top: var(--s1);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.destinations a:hover {
+  filter: brightness(1.15);
+}
+.team,
+.collaboration,
+#research {
+  scroll-margin-top: var(--header);
+}
+.team,
+.collaboration {
+  display: grid;
+  padding-block: var(--s7);
+  grid-template-columns: 2fr 3fr;
+  gap: var(--s7);
+}
+.team h2 {
+  margin-top: var(--s3);
+}
+.members {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5) var(--s6);
+}
+.members h3 {
+  align-items: baseline;
+}
+.members p {
+  margin-top: var(--s2);
+  font-size: var(--ui-size);
+  text-wrap: pretty;
+}
+.footer-body {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr 1.1fr;
+  gap: var(--s5) var(--s6);
+}
+.credit-row,
+figure {
+  margin: 0;
+}
+.group-logos {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.group-logo {
+  width: var(--logo-width-desktop);
+  filter: var(--logo-filter);
+}
+.funding p + p {
+  margin-top: var(--s3);
+}
+.funding .credit-logos {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: var(--s4);
+  max-width: 24rem;
+}
+.funding .credit-logos a {
+  margin-top: 0;
+}
+.funding .credit-logos a img {
+  max-height: var(--s6);
+  filter: brightness(0) invert(1);
+}
+figure {
+  position: relative;
+  align-self: start;
+}
+figure img {
+  width: 100%;
+  height: auto;
+}
+figcaption {
+  margin-top: var(--s3);
+  gap: var(--s2);
+}
+/* Make the map part of the faculty link while keeping the attribution independent. */
+figcaption .text-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+figcaption a:last-child {
+  position: relative;
+}
+@media (650px < width <= 1100px) {
+  .footer-body {
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .funding {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 1100px) {
+  .destinations a {
+    padding: var(--s4);
+  }
+}
+@media (max-width: 840px) {
+  .overview,
+  .station-section {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .intro {
+    padding-block: var(--s6);
+  }
+  .overview {
+    gap: var(--s4);
+    margin: var(--s5) auto 0;
+  }
+  .overview,
+  .station-copy {
+    max-width: 68ch;
+  }
+  .destinations {
+    gap: var(--s4);
+  }
+  .destinations h3 {
+    font-size: var(--h3-size);
+  }
+  .tools,
+  .station-section {
+    padding-block: var(--s6);
+  }
+  .team,
+  .collaboration {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+    padding-block: var(--s6);
+  }
+}
+@media (max-width: 650px) {
+  .members,
+  .footer-body {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+  .tools h2,
+  .station-section h2 {
+    font-size: var(--h3-size);
+  }
+  .destinations {
+    grid-template-columns: 1fr;
+    gap: var(--s3);
+  }
+  .destinations a {
+    padding: var(--s4) var(--s5);
+  }
+}
+</style>

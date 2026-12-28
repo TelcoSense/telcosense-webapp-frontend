@@ -1,0 +1,3 @@
+[submodule "vendor/telcosense-design"]
+	path = vendor/telcosense-design
+	url = git@github.com:TelcoSense/telcosense-design.git

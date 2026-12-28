@@ -36,6 +36,11 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async checkLogin(): Promise<boolean> {
+      if (!getSecureConfig().headers['X-CSRF-TOKEN']) {
+        this.reset()
+        this.isLoggedIn = false
+        return false
+      }
       try {
         const res = await api.get('/login-check', getSecureConfig())
         this.isLoggedIn = res.data.valid
@@ -47,12 +52,7 @@ export const useAuthStore = defineStore('auth', {
         this.tokenExpiry = res.data.exp ?? null
         this.sessionExpiry = res.data.session_exp ?? null
         return this.isLoggedIn === true;
-      } catch (err) {
-        if (err instanceof Error) {
-          console.error('Caught error:', err.message);
-        } else {
-          console.error('Unknown error:', err);
-        }
+      } catch {
         this.isLoggedIn = false;
         this.userId = null;
         this.username = null;
