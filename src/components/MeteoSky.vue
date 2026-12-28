@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect, watch, shallowRef, useId } from 'vue'
 import { useElementSize, useElementVisibility, useDocumentVisibility } from '@vueuse/core'
-import { previewMotion, useLandingMotion } from '@/composables/useLandingMotion'
+import { useLandingMotion } from '@/composables/useLandingMotion'
 import { cloudSpeed, paintSky, type Sky } from '@/meteo/sky.js'
 
 import type { Rain } from '@/meteo/animation.js'
@@ -139,6 +139,7 @@ watch([canvas, animate, weather], ([el, active], _, cleanup) => {
     <div
       v-if="!renderer"
       class="clouds"
+      :class="{ stationary: !motion }"
       :style="{
         filter: 'brightness(' + parseInt(scene.lighting.cloud.slice(3, 5), 16) / 255 + ')',
         '--direction': scene.wind < 0 ? 'reverse' : 'normal',
@@ -146,10 +147,10 @@ watch([canvas, animate, weather], ([el, active], _, cleanup) => {
       }"
     >
       <img
-        :data-motion-preview="previewMotion || undefined"
         v-for="(name, index) in scene.clouds"
         :style="{ '--duration': cloudDuration(index) }"
         :key="name"
+        data-weather-cloud
         alt=""
         :src="'/sky/' + name + '.webp'"
       />
@@ -222,15 +223,14 @@ canvas,
     transform: translateX(100cqw);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .still .clouds img {
-    left: -6%;
-  }
-  .still .clouds img:nth-child(2) {
-    left: 34%;
-  }
-  .still .clouds img:nth-child(3) {
-    left: 73%;
-  }
+.clouds.stationary img {
+  animation: none;
+  left: -6%;
+}
+.clouds.stationary img:nth-child(2) {
+  left: 34%;
+}
+.clouds.stationary img:nth-child(3) {
+  left: 73%;
 }
 </style>

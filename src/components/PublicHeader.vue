@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
-import { previewMotion } from '@/composables/useLandingMotion'
 import logo from '@/assets/telcosense-logo-v3.svg'
 
 const { heroLogoId } = defineProps<{ heroLogoId?: string }>()
@@ -56,7 +55,6 @@ function close() {
     ref="header"
     class="site-header"
     :class="{ landing: heroLogoId, 'over-intro': heroLogoId && !current }"
-    :data-motion-preview="previewMotion || undefined"
     data-disclosure
     @keydown.esc="close"
   >
@@ -64,8 +62,7 @@ function close() {
       <RouterLink
         class="brand"
         :class="{ 'brand-hidden': hideBrand }"
-        :data-motion-preview="previewMotion || undefined"
-        to="/"
+        :to="{ path: '/', query: $route.query }"
         aria-label="TelcoSense home"
         @click="open = false"
       >
@@ -85,7 +82,7 @@ function close() {
         <a
           v-for="{ id, label } in links"
           :key="id"
-          :href="'/#' + id"
+          :href="'#' + id"
           :aria-current="current === id ? 'location' : undefined"
           >{{ label }}</a
         >

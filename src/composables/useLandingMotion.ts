@@ -1,10 +1,8 @@
 import { computed } from 'vue'
-import { usePreferredReducedMotion } from '@vueuse/core'
+import { useRoute } from 'vue-router'
 
-// An explicit local preview can show both effects without changing OS settings.
-export const previewMotion = import.meta.env.DEV && import.meta.env.VITE_PREVIEW_MOTION === 'true'
-
+// Match the public Meteo dashboard in every build.
 export function useLandingMotion() {
-  const preference = usePreferredReducedMotion()
-  return computed(() => previewMotion || preference.value !== 'reduce')
+  const route = useRoute()
+  return computed(() => route.query.motion !== 'off')
 }

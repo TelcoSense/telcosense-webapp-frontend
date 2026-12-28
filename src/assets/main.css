@@ -43,7 +43,7 @@ button:disabled {
   border-color: var(--danger);
 }
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-motion-preview]),
+  *:not([data-weather-cloud]),
   *::before,
   *::after {
     animation: none !important;
