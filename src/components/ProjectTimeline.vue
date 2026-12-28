@@ -303,6 +303,10 @@ a:hover span {
   .track {
     height: var(--s5);
   }
+  /* Separate timelines only need the dot on an ongoing project. */
+  .today-line {
+    background: none;
+  }
   .dates {
     position: relative;
     top: auto;
