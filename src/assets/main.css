@@ -1,5 +1,5 @@
 @import 'tailwindcss' source('../');
-@import '@telcosense/design/styles.css' layer(components);
+@import '../ui/components.css' layer(components);
 
 /* The shared container supplies page gutters at each breakpoint. */
 @source not inline("container");

@@ -2,7 +2,7 @@
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { previewMotion } from '@/composables/useLandingMotion'
-import logo from '@telcosense/design/assets/telcosense-logo-v3.svg'
+import logo from '@/assets/telcosense-logo-v3.svg'
 
 const { heroLogoId } = defineProps<{ heroLogoId?: string }>()
 

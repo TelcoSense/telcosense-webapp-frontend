@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { api } from '@/api'
 import { useAuthStore } from '@/stores/auth'
-import logo from '@telcosense/design/assets/telcosense-logo-v3.svg'
+import logo from '@/assets/telcosense-logo-v3.svg'
 import axios from 'axios'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'

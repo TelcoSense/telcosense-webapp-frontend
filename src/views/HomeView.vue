@@ -8,10 +8,10 @@ import StationPreview from '@/components/StationPreview.vue'
 import chistEra from '@/assets/chist-era.svg'
 import campus from '@/assets/feec-campus.svg'
 import PublicHeader from '@/components/PublicHeader.vue'
-import logo from '@telcosense/design/assets/telcosense-logo-v3.svg'
-import university from '@telcosense/design/assets/utko-dark.png'
-import eu from '@telcosense/design/assets/nextgenerationeu-dark.png'
-import tacr from '@telcosense/design/assets/tacr.png'
+import logo from '@/assets/telcosense-logo-v3.svg'
+import university from '@/assets/utko-dark.png'
+import eu from '@/assets/nextgenerationeu-dark.png'
+import tacr from '@/assets/tacr.png'
 
 // Fade the intro text as it passes behind the transparent sticky navigation.
 const hero = useTemplateRef('hero')

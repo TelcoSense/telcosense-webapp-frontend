@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
@@ -11,20 +10,7 @@ export default defineConfig({
     strictPort: true,
     proxy: { '/api': 'http://127.0.0.1:5001' },
   },
-  plugins: [
-    vue(),
-    tailwindcss(),
-    {
-      name: 'design-font-licenses',
-      generateBundle() {
-        for (const name of ['Inter', 'ChivoMono']) {
-          const fileName = 'assets/' + name + '-LICENSE.txt'
-          const source = readFileSync('node_modules/@telcosense/design/' + fileName)
-          this.emitFile({ type: 'asset', fileName, source })
-        }
-      },
-    },
-  ],
+  plugins: [vue(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

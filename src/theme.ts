@@ -1,4 +1,4 @@
-import icon from '@telcosense/design/assets/favicon.svg'
+import icon from '@/assets/favicon.svg'
 
 const favicon = document.createElement('link')
 favicon.rel = 'icon'

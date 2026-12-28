@@ -10,22 +10,32 @@ The public GLB contains simplified component geometry and a texture of the visib
 
 ## Development
 
-Use Bun in WSL or Linux. The design submodule uses the same SSH remote as Gateway. The checkout needs read access to that repository. Export the pinned package before installing dependencies and repeat after any submodule update.
+Use Bun in WSL or Linux. A normal public clone includes all styles, fonts and logos needed for development and production.
 
 ```sh
-git submodule update --init --recursive
-bun run design:export
 bun install --frozen-lockfile
 bun run dev
 ```
 
 Open http://127.0.0.1:3001. Vite proxies `/api` to the web backend on loopback port 5001. The backend communicates with the radar service on port 5000. Use a separate development config for local HTTP cookies. No database or radar credentials belong in the frontend.
 
+## Refreshing the design
+
+Only maintainers refreshing the shared design need access to the pinned submodule. Like Gateway, this app tracks the exported stylesheet in `src/ui`, the assets it uses in `src/assets` and the font licenses in `public/assets`.
+
+```sh
+git submodule update --init vendor/telcosense-design
+bun run design:export
+bun run build
+```
+
+To adopt a newer design revision, check it out in the submodule before exporting. Review and commit the updated files and the submodule pointer together.
+
 ## Production
 
-The [VM updater](https://github.com/TelcoSense/telcosense-webapp-backend/blob/main/deploy/README.md) builds both public main branches and the pinned design submodule. The footer and maps show the frontend version from `package.json` and the live backend version from `/api/version`. The updater packages the frontend with `git archive` to append its seven-character Git revision. Local checkouts show `-dev`.
+The [VM updater](https://github.com/TelcoSense/telcosense-webapp-backend/blob/main/deploy/README.md) builds both public main branches over HTTPS without fetching submodules. The footer and maps show the frontend version from `package.json` and the live backend version from `/api/version`. The updater packages the frontend with `git archive` to append its seven-character Git revision. Local checkouts show `-dev`.
 
-For manual builds, run `bun run build` and serve only `dist` over HTTPS. Route `/api/` to the web backend before applying the fallback to `index.html` for Vue routes. See the backend deployment guide for the reverse proxy settings. The frontend build includes the design package fonts and their licenses. Run `bun audit` after dependency changes.
+For manual builds, run `bun run build` and serve only `dist` over HTTPS. Route `/api/` to the web backend before applying the fallback to `index.html` for Vue routes. See the backend deployment guide for the reverse proxy settings. The frontend build includes the shared fonts and their licenses. Run `bun audit` after dependency changes.
 
 ## License
 
