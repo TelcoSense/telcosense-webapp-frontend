@@ -37,7 +37,7 @@ const projects = [
     colour: 'var(--accent)',
     summary: (completed: boolean) =>
       cs.value
-        ? `Mezinárodní projekt CHIST-ERA ${completed ? 'zkoumal' : 'zkoumá'} říční ekosystémy v Brazílii, ve Španělsku a na česko-polském pomezí. ${completed ? 'Kombinovali jsme' : 'Kombinujeme'} družicové snímky s daty z mikrovlnných spojů a měřeními z vlastních záznamníků.`
+        ? `Mezinárodní projekt CHIST-ERA ${completed ? 'zkoumal' : 'zkoumá'} říční ekosystémy v Brazílii, ve Španělsku a na česko-polském pomezí. ${completed ? 'Kombinovali jsme' : 'Kombinujeme'} družicové snímky s daty z mikrovlnných spojů a měřeními z vlastních zařízení.`
         : `This international CHIST-ERA project ${completed ? 'studied' : 'studies'} river ecosystems in Brazil, Spain and along the Czech–Polish border. We ${completed ? 'combined' : 'combine'} satellite imagery with CML data and readings from our custom-built loggers.`,
   },
   {

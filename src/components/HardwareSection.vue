@@ -12,13 +12,13 @@ const devices = [
   {
     name: 'Illuminance logger',
     textCs:
-      'Čtyři měřicí hlavice snímají světlo z různých směrů v Krkonošském národním parku. Záznamník ukládá data do místní paměti a po dávkách je odesílá přes síť NB-IoT.',
+      'Čtyři měřicí hlavice snímají světlo z různých směrů v Krkonošském národním parku. Zařízení ukládá data do místní paměti a po dávkách je odesílá přes síť NB-IoT.',
     text: 'Four sensor heads measure light from different directions in Krkonoše National Park. The logger stores the readings locally and sends them in batches over NB-IoT.',
   },
   {
     name: 'Acoustic logger',
     textCs:
-      'Vyvíjíme záznamník se dvěma výměnnými mikrofony MEMS. Synchronizované nahrávky bude přes síť LTE odesílat modem Quectel EG800K-EU.',
+      'Vyvíjíme zařízení se dvěma výměnnými mikrofony MEMS. Synchronizované nahrávky bude přes síť LTE odesílat modem Quectel EG800K-EU.',
     text: 'We’re building a recorder with two replaceable MEMS microphones. A Quectel EG800K-EU modem will upload the synchronized recordings over LTE.',
   },
   {
@@ -34,9 +34,9 @@ const devices = [
     <div class="hardware-intro">
       <h2>Hardware</h2>
       <p v-if="cs" class="muted">
-        Pro výzkum životního prostředí stavíme monitorovací stanice a záznamníky dat. Navrhujeme
-        elektroniku a píšeme firmware, který řídí sběr, ukládání a přenos dat v jednotlivých
-        přístrojích.
+        Pro výzkum životního prostředí stavíme monitorovací stanice a zařízení pro sběr dat.
+        Navrhujeme elektroniku a píšeme firmware, který řídí sběr, ukládání a přenos dat v
+        jednotlivých přístrojích.
       </p>
       <p v-else class="muted">
         We build monitoring stations and data loggers for environmental research. Our team designs

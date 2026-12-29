@@ -21,7 +21,6 @@ const czech: Record<string, string> = {
   'Open menu': 'Otevřít nabídku',
   Close: 'Zavřít',
   Main: 'Hlavní navigace',
-  'Research Group': 'Výzkumná skupina',
   'TelcoSense Research Group': 'Výzkumná skupina TelcoSense',
   'Open rainfall map': 'Otevřít mapu srážek',
   'Open temperature map': 'Otevřít mapu teploty',
@@ -51,8 +50,8 @@ const czech: Record<string, string> = {
   'Environmental station board with sensor connectors at the top, power inputs below and the SIM holder at bottom right':
     'Deska monitorovací stanice s konektory pro senzory nahoře, napájecími vstupy dole a držákem SIM karty vpravo dole',
   'Environmental station': 'Monitorovací stanice',
-  'Illuminance logger': 'Záznamník osvětlenosti',
-  'Acoustic logger': 'Akustický záznamník',
+  'Illuminance logger': 'Zařízení pro monitoring osvitu',
+  'Acoustic logger': 'Zařízení pro monitoring zvuku',
   'Acoustic rain gauge': 'Akustický srážkoměr',
   'Disturbance monitoring': 'Monitoring rušivých vlivů',
   'Research projects': 'Výzkumné projekty',

@@ -28,7 +28,7 @@ const members = [
     name: 'Petr Musil',
     lead: true,
     workCs:
-      'Koordinuje výzkum skupiny a řídí její projekty. Poskytuje konzultace při vývoji hardwaru a podílí se na mechanické konstrukci monitorovacích stanic a záznamníků dat.',
+      'Koordinuje výzkum skupiny a řídí její projekty. Poskytuje konzultace při vývoji hardwaru a podílí se na mechanické konstrukci monitorovacích stanic a zařízení pro sběr dat.',
     work: 'Coordinates the group’s research and manages its projects. He advises on hardware development and contributes to the mechanical design of monitoring stations and data loggers.',
   },
   {
@@ -58,7 +58,7 @@ const members = [
       <div class="intro container" :style="{ '--covered': covered }">
         <h1 class="display">
           <img id="intro-logo" :src="logo" width="8580" height="1638" alt="TelcoSense" />
-          <span class="mono">{{ t('Research Group') }}</span>
+          <span class="mono" lang="en">Research Group</span>
         </h1>
         <div class="overview">
           <p v-if="cs">
@@ -78,10 +78,10 @@ const members = [
           <p v-if="cs">
             Pro podrobnější měření v jednotlivých lokalitách navrhujeme a vyrábíme vlastní
             <strong>senzory pro sledování životního prostředí</strong>. Díky solárnímu napájení
-            mohou naše stanice měřit i daleko od elektrické sítě. V chráněných územích sledujeme
-            pomocí záznamníků osvětlenosti, jak se v čase mění světelné podmínky. Vyvíjíme také
-            akustický záznamník, abychom mohli zkoumat, jak zvířata, počasí a lidská činnost
-            utvářejí zvukovou krajinu.
+            mohou naše stanice měřit i daleko od elektrické sítě. V chráněných územích používáme
+            zařízení pro monitoring osvitu a sledujeme, jak se světelné podmínky mění v čase.
+            Vyvíjíme také zařízení pro monitoring zvuku, abychom mohli zkoumat, jak zvířata, počasí
+            a lidská činnost utvářejí zvukovou krajinu.
           </p>
           <p v-else>
             For a closer look at individual sites, we design and build our own
@@ -231,10 +231,10 @@ const members = [
             <dd>
               <p v-if="cs">
                 Technologická agentura České republiky spolufinancovala projekty „Systém detekce a
-                kvantifikace srážek na základě sítí mikrovlnných spojů“ (SS06020416) a „Prostorové
-                monitorování teploty vzduchu s využitím dat z mikrovlnných spojů“ (SS07020434). Oba
-                projekty získaly také podporu z Nástroje pro oživení a odolnost Evropské unie
-                prostřednictvím Národního plánu obnovy ČR.
+                kvantifikace srážek pomocí sítí mikrovlnných spojů“ (SS06020416) a „Plošný
+                monitoring teploty vzduchu z dat sítí mikrovlnných spojů“ (SS07020434). Oba projekty
+                získaly také podporu z Nástroje pro oživení a odolnost Evropské unie prostřednictvím
+                Národního plánu obnovy ČR.
               </p>
               <p v-else>
                 The Technology Agency of the Czech Republic co-funded “Precipitation detection and
@@ -250,8 +250,8 @@ const members = [
             <dd>
               <p v-if="cs">
                 Technologická agentura České republiky financuje českou účast na projektu
-                „Vícerozměrná analýza dat pro správu říčních ekosystémů pomocí automatických
-                nástrojů pracujících v různých měřítkách“ (TQ14000002) v rámci mezinárodního grantu
+                „Víceúrovňová datová analýza pro správu ekosystémů říčních toků s využitím
+                automatizovaných nástrojů“ (TQ14000002) v rámci mezinárodního grantu
                 <span class="inline-block">CHIST-ERA-23-MultiGIS-06</span>.
               </p>
               <p v-else>
@@ -266,8 +266,8 @@ const members = [
             <dt>{{ t('Environment for Life 2 Programme') }}</dt>
             <dd>
               <p v-if="cs">
-                Program podporuje projekt „Autonomní multisenzorový systém pro monitorování rušivých
-                vlivů a zásahů v chráněných územích“ (SQ02010256).
+                Program podporuje projekt „Autonomní multisenzorový systém pro monitoring
+                disturbancí a rušení v klidových územích“ (SQ02010256).
               </p>
               <p v-else>
                 The programme supports “Autonomous Multisensor System for Monitoring Disturbances

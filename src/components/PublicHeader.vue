@@ -163,6 +163,9 @@ function close() {
   );
 }
 @container telcosense-header (width > 44rem) {
+  .language-toggle {
+    margin-inline-start: var(--s4);
+  }
   .over-intro .nav a:is(:hover, :focus-visible) {
     color: var(--focus);
   }
