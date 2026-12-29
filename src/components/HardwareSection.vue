@@ -14,6 +14,10 @@ const devices = [
     name: 'Acoustic logger',
     text: 'We’re building a recorder with two replaceable MEMS microphones. A Quectel EG800K-EU modem will upload the synchronized recordings over LTE.',
   },
+  {
+    name: 'Acoustic rain gauge',
+    text: 'We plan to develop a gauge that estimates rainfall intensity from the sound of raindrops striking a surface.',
+  },
 ]
 </script>
 <template>

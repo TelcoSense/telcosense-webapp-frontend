@@ -92,8 +92,9 @@ const members = [
       <div class="station-copy stack">
         <h2>Brno weather station</h2>
         <p>
-          We operate a weather station on the roof of our building at Technická 12 in Brno. It
-          measures air temperature, humidity, wind and precipitation.
+          Our rooftop station at Technická 12 in Brno measures air temperature, humidity and wind. A
+          tipping-bucket rain gauge records rainfall, while a Vaisala present weather detector uses
+          optical sensors to classify current weather conditions and measure visibility in metres.
         </p>
         <p class="muted">
           Explore the past 12 hours of measurements at
