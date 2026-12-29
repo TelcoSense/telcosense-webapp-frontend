@@ -81,7 +81,7 @@ const members = [
             mohou naše stanice měřit i daleko od elektrické sítě. V chráněných územích používáme
             zařízení pro monitoring osvitu a sledujeme, jak se světelné podmínky mění v čase.
             Vyvíjíme také zařízení pro monitoring zvuku, abychom mohli zkoumat, jak zvířata, počasí
-            a lidská činnost utvářejí zvukovou krajinu.
+            a lidská činnost utvářejí zvukové pozadí.
           </p>
           <p v-else>
             For a closer look at individual sites, we design and build our own
