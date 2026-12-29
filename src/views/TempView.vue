@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import BuildVersions from '@/components/BuildVersions.vue'
 import L from 'leaflet'
 import 'leaflet.markercluster/dist/leaflet.markercluster.js'
@@ -247,7 +248,7 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
     .setLatLng(latlng)
     .setContent(`
       <div class="font-inter text-sm">
-        ${decoded != null ? `<div>${decoded} °C</div>` : `<div class="opacity-70">(no data)</div>`}
+        ${decoded != null ? `<div>${decoded} °C</div>` : `<div class="opacity-70">${t('(no data)')}</div>`}
       </div>
     `)
 
@@ -438,18 +439,18 @@ function drawLinksTo(group: L.LayerGroup, store: Map<number, L.Polyline>) {
       )
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm';
       polyline.bindTooltip(
-        `<div class="font-inter ${tooltipFontsize}">
-            <div class="mb-1 border-b font-semibold border-line">Link ID: ${escapeText(link.id)}</div>
+        () => `<div class="font-inter ${tooltipFontsize}">
+            <div class="mb-1 border-b font-semibold border-line">${t('Link ID')}: ${escapeText(link.id)}</div>
             <div>
-              Site A: ${escapeText(link.site_A.name)}<br />
-              Site B: ${escapeText(link.site_B.name)}<br />
+              ${t('Site A')}: ${escapeText(link.site_A.name)}<br />
+              ${t('Site B')}: ${escapeText(link.site_B.name)}<br />
               IP A: ${escapeText(link.ip_address_A)}<br />
               IP B: ${escapeText(link.ip_address_B)}<br />
-              Frequency A: ${(link.frequency_A / 1000).toFixed(2)} GHz<br />
-              Frequency B: ${(link.frequency_B / 1000).toFixed(2)} GHz<br />
-              Length: ${escapeText(link.length)} m<br />
-              Polarization: ${escapeText(link.polarization)}<br />
-              Tech: ${escapeText(link.technology)}<br />
+              ${t('Frequency A')}: ${(link.frequency_A / 1000).toFixed(2)} GHz<br />
+              ${t('Frequency B')}: ${(link.frequency_B / 1000).toFixed(2)} GHz<br />
+              ${t('Length')}: ${escapeText(link.length)} m<br />
+              ${t('Polarization:')} ${escapeText(link.polarization)}<br />
+              ${t('Tech')}: ${escapeText(link.technology)}<br />
             </div>
           </div>`,
         tooltipOptions,
@@ -547,13 +548,13 @@ function drawStationsTo(group: L.LayerGroup, store: Map<number, L.CircleMarker>)
 
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm'
       marker.bindTooltip(
-        `<div class="font-inter ${tooltipFontsize}">
+        () => `<div class="font-inter ${tooltipFontsize}">
             <div class="mb-1 border-b border-line font-semibold">${escapeText(ws.full_name)}</div>
             <div>
               GH ID: ${escapeText(ws.gh_id)}<br/>
               WSI: ${escapeText(ws.wsi)}<br/>
-              Lat: ${escapeText(ws.Y)}, Lon: ${escapeText(ws.X)}<br/>
-              Elevation: ${escapeText(ws.elevation)} m
+              ${t('Lat')}: ${escapeText(ws.Y)}, ${t('Lon')}: ${escapeText(ws.X)}<br/>
+              ${t('Elevation')}: ${escapeText(ws.elevation)} m
             </div>
           </div>`,
         tooltipOptions,
@@ -606,8 +607,8 @@ function drawLinkMidpointsTo(group: L.LayerGroup, store: Map<number, L.CircleMar
 
       const tooltipFontsize = device.isMobile ? 'text-xs' : 'text-sm'
       marker.bindTooltip(
-        `<div class="font-inter ${tooltipFontsize}">
-          <div class="font-semibold">Link ID: ${escapeText(link.id)}</div>
+        () => `<div class="font-inter ${tooltipFontsize}">
+          <div class="font-semibold">${t('Link ID')}: ${escapeText(link.id)}</div>
         </div>`,
         tooltipOptions,
       )
@@ -908,12 +909,12 @@ watch(
         <BuildVersions v-show="!config.hideUI" compact />
         <TopNavbar v-show="!config.hideUI">
           <template #settings>
-            <span class="w-full border-b border-line pb-1.5 text-sm">Settings</span>
+            <span class="w-full border-b border-line pb-1.5 text-sm">{{ t('Settings') }}</span>
 
             <div class="flex w-full flex-col gap-y-1 pb-2">
               <div class="flex items-center gap-x-2">
                 <label for="wetlinks-toggle" class="cursor-pointer text-sm select-none">
-                  Automatic layer update
+                  {{ t('Automatic layer update') }}
                 </label>
                 <input type="checkbox" id="wetlinks-toggle" :checked="config.followLatestMain"
                   @change="config.followLatestMain = !config.followLatestMain" />
@@ -922,19 +923,19 @@ watch(
             <div v-if="auth.canViewLinkPoints" class="pb-2 w-full flex flex-col gap-y-1">
               <div class="flex items-center gap-x-2">
                 <label for="activity-check-toggle" class="cursor-pointer select-none text-sm">
-                  Filter by active links
+                  {{ t('Filter by active links') }}
                 </label>
                 <input type="checkbox" id="activity-check-toggle" :checked="config.activityCheckEnabled"
                   @change="config.activityCheckEnabled = !config.activityCheckEnabled" />
               </div>
               <div v-if="config.activityCheckEnabled" class="text-xs text-secondary">
                 <span v-if="links.activityLoading">
-                  Checking active links... {{ links.activityProgress }}%
+                  {{ t('Checking active links...') }} {{ links.activityProgress }}%
                 </span>
                 <span v-else-if="links.activitySummary">
-                  Active {{ links.activitySummary.active }} of {{ links.activitySummary.total }}
+                  {{ t('Active') }} {{ links.activitySummary.active }} {{ t('of') }} {{ links.activitySummary.total }}
                 </span>
-                <span v-else-if="links.activityError">Active link check failed.</span>
+                <span v-else-if="links.activityError">{{ t('Active link check failed.') }}</span>
               </div>
               <div v-if="config.activityCheckEnabled" class="h-1.5 w-full overflow-hidden  bg-field">
                 <div class="h-full bg-notice  "
@@ -944,14 +945,14 @@ watch(
             <div v-if="links.hasLinks && auth.hasFullLinkAccess" class="pb-2 w-full flex flex-col gap-y-1">
               <div class="flex items-center gap-x-2">
                 <label for="clusters-toggle" class="cursor-pointer select-none text-sm">
-                  Show link clusters
+                  {{ t('Show link clusters') }}
                 </label>
                 <input type="checkbox" id="clusters-toggle" :checked="config.clustersVisible"
                   @change="toggleLinksCluster(clusterGroup as L.LayerGroup, clusterMarkers)" />
               </div>
               <!-- <div class="flex items-center gap-x-2">
                 <label for="wetlinks-toggle" class="cursor-pointer select-none text-sm">
-                  Show wet links
+                  {{ t('Show wet links') }}
                 </label>
                 <input type="checkbox" id="wetlinks-toggle" :checked="config.clustersVisible"
                   @change="toggleLinksCluster(clusterGroup as L.LayerGroup, clusterMarkers)" />
@@ -963,7 +964,7 @@ watch(
         <LeftMenu v-show="!config.hideUI">
           <!-- insert the button for copying link ids here -->
           <template #down>
-            <button v-if="selectedLinkIds.size && auth.hasFullLinkAccess" title="Copy link IDs" aria-label="Copy link IDs" @click="copySelectedLinksToClipboard"><Copy /></button>
+            <button v-if="selectedLinkIds.size && auth.hasFullLinkAccess" :title="t('Copy link IDs')" :aria-label="t('Copy link IDs')" @click="copySelectedLinksToClipboard"><Copy /></button>
           </template>
         </LeftMenu>
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { t } from '@/locale'
+import LanguageToggle from '@/components/LanguageToggle.vue'
 import { api } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import logo from '@/assets/telcosense-logo-v3.svg'
 import axios from 'axios'
-import { ref } from 'vue'
+import { watchEffect, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const auth = useAuthStore()
@@ -12,7 +14,9 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
-document.title = 'Sign in to TelcoSense'
+watchEffect(() => {
+  document.title = t('Sign in to TelcoSense')
+})
 
 async function login() {
   if (loading.value) return
@@ -38,11 +42,12 @@ async function login() {
   <main class="sign-in">
     <form class="panel stack" aria-labelledby="login-title" method="post" @submit.prevent="login">
       <h1 id="login-title" class="brand">
-        <span class="sr-only">Sign in to TelcoSense</span>
+        <span class="sr-only">{{ t('Sign in to TelcoSense') }}</span>
         <img :src="logo" alt="" />
       </h1>
+      <LanguageToggle class="signin-language" />
       <label class="field">
-        Username
+        {{ t('Username') }}
         <input
           v-model="username"
           class="input"
@@ -55,7 +60,7 @@ async function login() {
         />
       </label>
       <label class="field">
-        Password
+        {{ t('Password') }}
         <input
           v-model="password"
           class="input"
@@ -65,14 +70,19 @@ async function login() {
           required
         />
       </label>
-      <div v-if="error" class="notice" data-state="danger" role="alert">{{ error }}</div>
+      <div v-if="error" class="notice" data-state="danger" role="alert">{{ t(error) }}</div>
       <button type="submit" class="button primary" :disabled="loading">
-        {{ loading ? 'Signing in…' : 'Sign in' }}
+        {{ loading ? t('Signing in…') : t('Sign in') }}
       </button>
     </form>
   </main>
 </template>
 <style scoped>
+.signin-language {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s3);
+}
 .sign-in {
   display: grid;
   place-items: center;

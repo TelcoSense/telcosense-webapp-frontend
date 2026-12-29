@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import { computed, useTemplateRef } from 'vue'
 import { useElementVisibility } from '@vueuse/core'
 import { useStation } from '@/composables/useStation'
@@ -19,15 +20,21 @@ const localTime = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   second: '2-digit',
 })
-const date = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Prague',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
+const date = computed(
+  () =>
+    new Intl.DateTimeFormat(cs.value ? 'cs-CZ' : 'en-GB', {
+      timeZone: 'Europe/Prague',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }),
+)
+function decimal(n: number, digits: number) {
+  return n.toFixed(digits).replace('.', cs.value ? ',' : '.')
+}
 function value(number: unknown, digits: number, unit: string) {
   return typeof number === 'number' && Number.isFinite(number)
-    ? number.toFixed(digits) + ' ' + unit
+    ? decimal(number, digits) + ' ' + unit
     : '—'
 }
 const plots = computed(() => {
@@ -76,7 +83,7 @@ const plots = computed(() => {
       :href="station"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Open TelcoSense Meteo for Technická 12 in Brno"
+      :aria-label="t('Open TelcoSense Meteo for Technická 12 in Brno')"
     >
       <div class="weather">
         <div class="horizon">
@@ -98,17 +105,22 @@ const plots = computed(() => {
                 />
                 <span>{{ value(reading.temp, 1, '°C') }}</span>
               </div>
-              <span v-if="scene.description">{{ scene.description }}</span>
+              <span v-if="scene.description">{{ t(scene.description) }}</span>
               <span v-if="history && Number.isFinite(reading.rainSum)" class="rain-total">
-                {{ value(reading.rainSum, 1, 'mm') }} of rain in 24 h
+                {{ value(reading.rainSum, 1, 'mm') }} {{ t('of rain in 24 h') }}
               </span>
             </div>
           </div>
         </div>
-        <div v-if="history" class="plots" role="group" aria-label="Weather over the past 12 hours">
+        <div
+          v-if="history"
+          class="plots"
+          role="group"
+          :aria-label="t('Weather over the past 12 hours')"
+        >
           <div v-for="plot in plots" :key="plot.label" class="plot">
             <div class="measurement">
-              <span>{{ plot.label }}</span>
+              <span>{{ t(plot.label) }}</span>
               <span class="numeric">{{ value(plot.current, plot.digits, plot.unit) }}</span>
             </div>
             <template v-if="plot.trend">
@@ -126,14 +138,14 @@ const plots = computed(() => {
               </svg>
               <div class="limits">
                 <span
-                  >Max <span class="numeric">{{ plot.trend.max.toFixed(plot.digits) }}</span></span
+                  >Max <span class="numeric">{{ decimal(plot.trend.max, plot.digits) }}</span></span
                 >
                 <span
-                  >Min <span class="numeric">{{ plot.trend.min.toFixed(plot.digits) }}</span></span
+                  >Min <span class="numeric">{{ decimal(plot.trend.min, plot.digits) }}</span></span
                 >
               </div>
             </template>
-            <span v-else class="caption">History unavailable</span>
+            <span v-else class="caption">{{ t('History unavailable') }}</span>
           </div>
           <div class="time-axis mono">
             <span
@@ -147,36 +159,36 @@ const plots = computed(() => {
         </div>
         <dl v-else-if="reading">
           <div>
-            <dt>Humidity</dt>
+            <dt>{{ t('Humidity') }}</dt>
             <dd>{{ value(reading.humi, 0, '%') }}</dd>
           </div>
           <div>
-            <dt>Wind</dt>
+            <dt>{{ t('Wind') }}</dt>
             <dd>{{ value(reading.windSpeed, 1, 'm/s') }}</dd>
           </div>
           <div>
-            <dt>Rain in 24 h</dt>
+            <dt>{{ t('Rain in 24 h') }}</dt>
             <dd>{{ value(reading.rainSum, 1, 'mm') }}</dd>
           </div>
         </dl>
         <dl v-else>
           <div>
-            <dt>Sunrise</dt>
+            <dt>{{ t('Sunrise') }}</dt>
             <dd>{{ clock.format(scene.sunrise) }}</dd>
           </div>
           <div>
-            <dt>Sunset</dt>
+            <dt>{{ t('Sunset') }}</dt>
             <dd>{{ clock.format(scene.sunset) }}</dd>
           </div>
           <div class="station-status">
-            <dt class="sr-only">Station status</dt>
-            <dd>{{ status }}</dd>
+            <dt class="sr-only">{{ t('Station status') }}</dt>
+            <dd>{{ t(status) }}</dd>
           </div>
         </dl>
       </div>
       <div class="station-link row between">
         <h3>TelcoSense Meteo</h3>
-        <span>Open station</span>
+        <span>{{ t('Open station') }}</span>
       </div>
     </a>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { onMounted, ref } from 'vue'
 import { api } from '@/api'
 import { frontendVersion } from '@/version'
@@ -19,7 +20,7 @@ onMounted(async () => {
 <template>
   <div class="build-versions" :class="{ compact }">
     <span title="Frontend">{{ compact ? 'FE' : 'Frontend' }} {{ frontendVersion }}</span>
-    <span title="Backend">{{ compact ? 'BE' : 'Backend' }} {{ backendVersion }}</span>
+    <span title="Backend">{{ compact ? 'BE' : 'Backend' }} {{ t(backendVersion) }}</span>
   </div>
 </template>
 

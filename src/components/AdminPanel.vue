@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import axios from 'axios'
 
 import { api } from '@/api'
@@ -216,10 +217,10 @@ async function submitForm(admin_password: string) {
         getSecureConfig(),
       )
       generatedPassword.value = res.data.generated_password ?? ''
-      success.value = `Created ${form.username}`
+      success.value = `${t('Created')} ${form.username}`
     } else {
       await api.patch(`/admin/users/${editingUserId.value}`, payload, getSecureConfig())
-      success.value = `Updated ${form.username}`
+      success.value = `${t('Updated')} ${form.username}`
     }
 
     await loadUsers()
@@ -241,7 +242,7 @@ async function deleteUser(user: AdminUser, admin_password: string) {
 
   try {
     await api.delete(`/admin/users/${user.id}`, { ...getSecureConfig(), data: { admin_password } })
-    success.value = `Deleted ${user.username}`
+    success.value = `${t('Deleted')} ${user.username}`
     await loadUsers()
   } catch (err) {
     error.value = getErrorMessage(err, 'Failed to delete user')
@@ -265,7 +266,7 @@ async function resetPassword(user: AdminUser, admin_password: string) {
       getSecureConfig(),
     )
     generatedPassword.value = res.data.generated_password ?? ''
-    success.value = `Password reset for ${user.username}`
+    success.value = `${t('Password reset for')} ${user.username}`
     if (user.id !== auth.userId) await loadUsers()
     else success.value = 'Copy your new password and sign in again.'
   } catch (err) {
@@ -311,7 +312,7 @@ function clearConfirmation() {
     <div class="stack content">
       <div class="row heading">
         <h2 id="admin-title">
-          {{ editorOpen ? (isEditing ? 'Edit user' : 'New user') : 'Manage users' }}
+          {{ editorOpen ? (isEditing ? t('Edit user') : t('New user')) : t('Manage users') }}
         </h2>
         <button
           v-if="!editorOpen"
@@ -320,27 +321,27 @@ function clearConfirmation() {
           :disabled="saving"
           @click="openEditor()"
         >
-          New user
+          {{ t('New user') }}
         </button>
         <button
           class="button ghost close"
           :disabled="saving"
           @click="panel?.close()"
-          aria-label="Close admin panel"
+          :aria-label="t('Close admin panel')"
         >
           <X :size="18" />
         </button>
       </div>
       <div v-if="generatedPassword" class="password row">
-        <span>Generated password</span>
+        <span>{{ t('Generated password') }}</span>
         <code>{{ generatedPassword }}</code>
-        <button class="button" @click="copyGeneratedPassword">Copy</button>
-        <button class="button ghost" @click="generatedPassword = ''">Dismiss</button>
+        <button class="button" @click="copyGeneratedPassword">{{ t('Copy') }}</button>
+        <button class="button ghost" @click="generatedPassword = ''">{{ t('Dismiss') }}</button>
       </div>
-      <p v-if="error" role="alert" class="notice" data-state="danger">{{ error }}</p>
-      <p v-if="success" role="status" class="notice" data-state="success">{{ success }}</p>
+      <p v-if="error" role="alert" class="notice" data-state="danger">{{ t(error) }}</p>
+      <p v-if="success" role="status" class="notice" data-state="success">{{ t(success) }}</p>
       <div v-if="!editorOpen" class="table-wrap">
-        <table class="data-table compact" aria-label="Users">
+        <table class="data-table compact" :aria-label="t('Users')">
           <thead>
             <tr>
               <th
@@ -352,7 +353,7 @@ function clearConfirmation() {
                 "
               >
                 <button @click="toggleSort(key)" class="sort">
-                  {{ label }}
+                  {{ t(label) }}
                   <component
                     v-if="sortKey === key"
                     :is="sortDirection === 'asc' ? ArrowUp : ArrowDown"
@@ -360,64 +361,64 @@ function clearConfirmation() {
                   />
                 </button>
               </th>
-              <th scope="col" class="action-heading">Actions</th>
+              <th scope="col" class="action-heading">{{ t('Actions') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading && !users.length">
-              <td class="table-message" colspan="4">Loading users…</td>
+              <td class="table-message" colspan="4">{{ t('Loading users…') }}</td>
             </tr>
             <tr v-else-if="!users.length">
               <td class="table-message" colspan="4">
-                <button v-if="error" class="button" @click="loadUsers">Retry</button>
-                <span v-else>No users yet</span>
+                <button v-if="error" class="button" @click="loadUsers">{{ t('Retry') }}</button>
+                <span v-else>{{ t('No users yet') }}</span>
               </td>
             </tr>
             <tr v-for="user in sortedUsers" :key="user.id">
               <td class="identity">
                 <span>{{ user.username }}</span>
-                <span v-if="user.id === auth.userId" class="you">You</span>
+                <span v-if="user.id === auth.userId" class="you">{{ t('You') }}</span>
                 <div class="caption">{{ user.org }}</div>
               </td>
               <td>
                 {{
-                  !user.link_access ? 'None' : user.link_access_type === 'basic' ? 'Basic' : 'Full'
+                  !user.link_access ? t('None') : user.link_access_type === 'basic' ? t('Basic') : t('Full')
                 }}
               </td>
-              <td>{{ user.is_admin ? 'Admin' : 'User' }}</td>
+              <td>{{ user.is_admin ? t('Admin') : t('User') }}</td>
               <td class="actions">
-                <div class="row" role="group" :aria-label="'Actions for ' + user.username">
+                <div class="row" role="group" :aria-label="t('Actions for ') + user.username">
                   <button
                     class="button ghost"
                     :data-edit="user.id"
                     :disabled="saving"
                     @click="openEditor(user)"
                   >
-                    Edit
+                    {{ t('Edit') }}
                   </button>
                   <button
                     class="button ghost"
                     :disabled="saving"
                     @click="
                       confirmTask(
-                        'Reset password for ' + user.username + '?',
-                        'Reset password',
+                        t('Reset password for ') + user.username + '?',
+                        t('Reset password'),
                         (pw) => resetPassword(user, pw),
                       )
                     "
                   >
-                    Reset password
+                    {{ t('Reset password') }}
                   </button>
                   <button
                     class="button ghost danger"
                     :disabled="user.id === auth.userId || saving"
                     @click="
-                      confirmTask('Delete ' + user.username + '?', 'Delete user', (pw) =>
+                      confirmTask(t('Delete ') + user.username + '?', 'Delete user', (pw) =>
                         deleteUser(user, pw),
                       )
                     "
                   >
-                    Delete
+                    {{ t('Delete') }}
                   </button>
                 </div>
               </td>
@@ -430,14 +431,14 @@ function clearConfirmation() {
         class="stack"
         @submit.prevent="
           confirmTask(
-            (isEditing ? 'Save changes to ' : 'Create user ') + form.username.trim() + '?',
+            (isEditing ? t('Save changes to ') : t('Create user ')) + form.username.trim() + '?',
             submitLabel,
             submitForm,
           )
         "
       >
         <label class="field"
-          >Username
+          >{{ t('Username') }}
           <input
             ref="usernameInput"
             class="input"
@@ -450,30 +451,30 @@ function clearConfirmation() {
           />
         </label>
         <label class="field"
-          >Organization
+          >{{ t('Organization') }}
           <input class="input" v-model.trim="form.org" required maxlength="10" autocomplete="off" />
         </label>
         <label class="field"
-          >Link access
+          >{{ t('Link access') }}
           <select class="input" v-model="access">
-            <option value="none">None</option>
-            <option value="basic">Basic</option>
-            <option value="full">Full</option>
+            <option value="none">{{ t('None') }}</option>
+            <option value="basic">{{ t('Basic') }}</option>
+            <option value="full">{{ t('Full') }}</option>
           </select>
         </label>
         <label class="field"
-          >Role
+          >{{ t('Role') }}
           <select class="input" v-model="form.is_admin" :disabled="editingUserId === auth.userId">
-            <option :value="false">User</option>
-            <option :value="true">Administrator</option>
+            <option :value="false">{{ t('User') }}</option>
+            <option :value="true">{{ t('Administrator') }}</option>
           </select>
         </label>
         <div class="row buttons">
           <button type="button" class="button" :disabled="saving" @click="closeEditor">
-            Cancel
+            {{ t('Cancel') }}
           </button>
           <button type="submit" class="button primary" :disabled="saving">
-            {{ saving ? 'Saving…' : submitLabel }}
+            {{ saving ? t('Saving…') : t(submitLabel) }}
           </button>
         </div>
       </form>
@@ -487,7 +488,7 @@ function clearConfirmation() {
       <form class="stack" @submit.prevent="runTask">
         <h3 id="confirm-title">{{ task?.title }}</h3>
         <label class="field"
-          >Your administrator password
+          >{{ t('Your administrator password') }}
           <input
             class="input"
             type="password"
@@ -498,13 +499,13 @@ function clearConfirmation() {
           />
         </label>
         <div class="row buttons">
-          <button type="button" class="button" @click="confirmation?.close()">Cancel</button>
+          <button type="button" class="button" @click="confirmation?.close()">{{ t('Cancel') }}</button>
           <button
             type="submit"
             class="button primary"
             :class="{ destructive: task?.action === 'Delete user' }"
           >
-            {{ task?.action }}
+            {{ t(task?.action ?? '') }}
           </button>
         </div>
       </form>

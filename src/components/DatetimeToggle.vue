@@ -1,20 +1,21 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { useConfigStore } from '@/stores/config'
 
 const config = useConfigStore()
 </script>
 
 <template>
-  <label class="choice timezone" title="Switch between UTC and local time in Prague">
+  <label class="choice timezone" :title="t('Switch between UTC and local time in Prague')">
     <span :class="{ active: config.datetimeFormat === 'UTC' }">UTC</span>
     <input
       type="checkbox"
       role="switch"
-      aria-label="Use local time in Prague"
+      :aria-label="t('Use local time in Prague')"
       :checked="config.datetimeFormat === 'Europe/Prague'"
       @change="config.toggleDatetimeFormat"
     />
-    <span :class="{ active: config.datetimeFormat === 'Europe/Prague' }">Local</span>
+    <span :class="{ active: config.datetimeFormat === 'Europe/Prague' }">{{ t('Local') }}</span>
   </label>
 </template>
 

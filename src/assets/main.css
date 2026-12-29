@@ -467,7 +467,7 @@ button:disabled {
     padding-inline: var(--s1);
   }
 }
-@media (max-width: 559px) {
+@media (max-width: 740px) {
   .map-shell:not(.immersive) {
     --bar: 96px;
   }
@@ -476,6 +476,12 @@ button:disabled {
   }
 }
 @media (max-width: 355px) {
+  .map-header .map-product {
+    font-size: 1rem;
+  }
+  .map-header .timezone {
+    padding-inline: var(--s1);
+  }
   .map-header {
     gap: var(--s1);
   }

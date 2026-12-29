@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/locale'
+import LanguageToggle from '@/components/LanguageToggle.vue'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import logo from '@/assets/telcosense-logo-v3.svg'
@@ -63,7 +65,7 @@ function close() {
         class="brand"
         :class="{ 'brand-hidden': hideBrand }"
         :to="{ path: '/', query: $route.query }"
-        aria-label="TelcoSense home"
+        :aria-label="t('TelcoSense home')"
         @click="open = false"
       >
         <img :src="logo" alt="TelcoSense" />
@@ -74,24 +76,50 @@ function close() {
         aria-controls="navigation"
         :aria-expanded="open"
         @click="open = !open"
-        :aria-label="open ? 'Close menu' : 'Open menu'"
+        :aria-label="open ? t('Close menu') : t('Open menu')"
       >
-        {{ open ? 'Close' : 'Menu' }}
+        {{ open ? t('Close') : 'Menu' }}
       </button>
-      <nav class="nav" id="navigation" aria-label="Main" @click="open = false">
+      <nav class="nav" id="navigation" :aria-label="t('Main')" @click="open = false">
         <a
           v-for="{ id, label } in links"
           :key="id"
           :href="'#' + id"
           :aria-current="current === id ? 'location' : undefined"
-          >{{ label }}</a
+          >{{ t(label) }}</a
         >
       </nav>
+      <LanguageToggle />
     </div>
   </header>
 </template>
 
 <style scoped>
+.site-header .inner {
+  gap: var(--s2);
+}
+.site-header .nav {
+  margin-left: auto;
+}
+@container telcosense-header (width <= 52rem) {
+  .site-header .nav {
+    gap: var(--s2);
+  }
+  .site-header .brand img {
+    width: min(36vw, 8rem);
+  }
+}
+@container telcosense-header (width <= 44rem) {
+  .nav-toggle {
+    order: 1;
+    width: auto;
+    min-width: var(--s7);
+  }
+  .language-toggle {
+    margin-left: auto;
+  }
+}
+
 .site-header {
   position: sticky;
   top: 0;

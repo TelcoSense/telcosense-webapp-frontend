@@ -1,21 +1,30 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import StationBoard from './StationBoard.vue'
 
 const devices = [
   {
     name: 'Environmental station',
+    textCs:
+      'Stanice sbírá údaje ze srážkoměrů, teplotních sond a dalších senzorů v terénu. Modem Quectel bude data odesílat přes síť NB-IoT.',
     text: 'Our station collects readings from rain gauges, temperature probes and other field sensors. Its Quectel modem will send the data over NB-IoT.',
   },
   {
     name: 'Illuminance logger',
+    textCs:
+      'Čtyři měřicí hlavice snímají světlo z různých směrů v Krkonošském národním parku. Záznamník ukládá data do místní paměti a po dávkách je odesílá přes síť NB-IoT.',
     text: 'Four sensor heads measure light from different directions in Krkonoše National Park. The logger stores the readings locally and sends them in batches over NB-IoT.',
   },
   {
     name: 'Acoustic logger',
+    textCs:
+      'Vyvíjíme záznamník se dvěma výměnnými mikrofony MEMS. Synchronizované nahrávky bude přes síť LTE odesílat modem Quectel EG800K-EU.',
     text: 'We’re building a recorder with two replaceable MEMS microphones. A Quectel EG800K-EU modem will upload the synchronized recordings over LTE.',
   },
   {
     name: 'Acoustic rain gauge',
+    textCs:
+      'Plánujeme vyvinout srážkoměr, který ze zvuku dopadajících kapek odhadne intenzitu deště.',
     text: 'We plan to develop a gauge that estimates rainfall intensity from the sound of raindrops striking a surface.',
   },
 ]
@@ -24,7 +33,12 @@ const devices = [
   <section id="hardware" class="section container">
     <div class="hardware-intro">
       <h2>Hardware</h2>
-      <p class="muted">
+      <p v-if="cs" class="muted">
+        Pro výzkum životního prostředí stavíme monitorovací stanice a záznamníky dat. Navrhujeme
+        elektroniku a píšeme firmware, který řídí sběr, ukládání a přenos dat v jednotlivých
+        přístrojích.
+      </p>
+      <p v-else class="muted">
         We build monitoring stations and data loggers for environmental research. Our team designs
         the electronics and writes the firmware that controls how each instrument collects, stores
         and transmits data.
@@ -33,8 +47,8 @@ const devices = [
     <StationBoard class="station-board" />
     <div class="devices">
       <article v-for="device in devices" :key="device.name">
-        <h3>{{ device.name }}</h3>
-        <p class="muted">{{ device.text }}</p>
+        <h3>{{ t(device.name) }}</h3>
+        <p class="muted">{{ cs ? device.textCs : device.text }}</p>
       </article>
     </div>
   </section>

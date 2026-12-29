@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import { useAuthStore } from '@/stores/auth'
 import { useCmlDataStore } from '@/stores/cmlData'
 import { useConfigStore } from '@/stores/config'
@@ -161,7 +162,7 @@ const visibleSeries = computed(() =>
 )
 const plotCount = computed(() => new Set(visibleSeries.value.map((s) => s.subplotIndex)).size)
 const estimateAxis = computed(() =>
-  isRainRoute.value ? 'Rain intensity (mm/h)' : 'Temperature (°C)',
+  isRainRoute.value ? t('Rain intensity (mm/h)') : t('Temperature (°C)'),
 )
 const stationNames = computed(() => new Map(stations.stations.map((s) => [s.gh_id, s.full_name])))
 const sources = computed(() =>
@@ -234,35 +235,35 @@ watch(
     class="map-plots"
     :class="{ enlarged: expanded }"
     :style="{ '--plots': Math.max(1, plotCount) }"
-    aria-label="Time series"
+    :aria-label="t('Time series')"
     @keydown.esc="close"
   >
     <div class="plot-header">
-      <strong>Time series</strong>
-      <div v-if="config.realtime" class="periods" role="group" aria-label="Time series range">
+      <strong>{{ t('Time series') }}</strong>
+      <div v-if="config.realtime" class="periods" role="group" :aria-label="t('Time series range')">
         <button v-for="n in [1, 3, 7]" :key="n" :aria-pressed="days === n" @click="days = n">
-          {{ n === 1 ? '24 h' : n + ' days' }}
+          {{ n === 1 ? '24 h' : n + (cs ? n === 3 ? ' dny' : ' dní' : ' days') }}
         </button>
       </div>
-      <span class="zone">{{ config.datetimeFormat === 'UTC' ? 'UTC' : 'Local' }}</span>
+      <span class="zone">{{ config.datetimeFormat === 'UTC' ? 'UTC' : t('Local') }}</span>
       <button
         class="plot-action"
-        :aria-label="expanded ? 'Restore charts' : 'Expand charts'"
-        :title="expanded ? 'Restore charts' : 'Expand charts'"
+        :aria-label="expanded ? t('Restore charts') : t('Expand charts')"
+        :title="expanded ? t('Restore charts') : t('Expand charts')"
         @click="expanded = !expanded"
       >
         <Minimize2 v-if="expanded" :size="17" /><Maximize2 v-else :size="17" />
       </button>
-      <button class="plot-action" aria-label="Close charts" title="Close charts" @click="close">
+      <button class="plot-action" :aria-label="t('Close charts')" :title="t('Close charts')" @click="close">
         <X :size="19" />
       </button>
     </div>
     <div class="sources" v-if="hasSelection">
       <div v-for="source in sources" :key="source.label" class="source">
-        <span>{{ source.label }}</span>
+        <span>{{ t(source.label) }}</span>
         <select
           v-if="source.ids.length > 1"
-          :aria-label="'Selected ' + source.label.toLowerCase()"
+          :aria-label="cs ? (source.label === 'Station' ? 'Vybraná stanice' : 'Vybraný spoj') : 'Selected ' + source.label.toLowerCase()"
           :value="source.selected"
           @change="source.select(($event.target as HTMLSelectElement).value)"
         >
@@ -276,15 +277,15 @@ watch(
         <button
           v-if="source.ids.length > 1"
           @click="source.remove(source.selected!)"
-          :aria-label="'Remove selected ' + source.label.toLowerCase()"
+          :aria-label="cs ? 'Odebrat z výběru' : 'Remove selected ' + source.label.toLowerCase()"
         >
-          Remove
+          {{ t('Remove') }}
         </button>
         <button
-          :aria-label="'Clear ' + source.label.toLowerCase() + ' selection'"
+          :aria-label="cs ? 'Zrušit výběr' : 'Clear ' + source.label.toLowerCase() + ' selection'"
           @click="source.clear()"
         >
-          {{ source.ids.length > 1 ? 'Clear all' : 'Clear' }}
+          {{ source.ids.length > 1 ? t('Clear all') : (cs ? 'Zrušit' : 'Clear') }}
         </button>
       </div>
     </div>
@@ -292,7 +293,7 @@ watch(
       v-if="device.isMobile && groups.length > 1"
       class="periods"
       role="group"
-      aria-label="Measurements"
+      :aria-label="t('Measurements')"
     >
       <button
         v-for="group in groups"
@@ -300,15 +301,15 @@ watch(
         :aria-pressed="selectedGroup === group"
         @click="activeGroup = group"
       >
-        {{ groupName(group) }}
+        {{ t(groupName(group)) }}
       </button>
     </div>
-    <span v-if="loading" class="plot-status" role="status">Loading measurements…</span>
+    <span v-if="loading" class="plot-status" role="status">{{ t('Loading measurements…') }}</span>
     <span v-else-if="failed && !hasSelection" class="plot-status" role="alert"
-      >Could not load measurements.</span
+      >{{ t('Could not load measurements.') }}</span
     >
     <span v-else-if="!visibleSeries.length" class="plot-status" role="status"
-      >No measurements in this period.</span
+      >{{ t('No measurements in this period.') }}</span
     >
     <div v-else class="chart-body">
       <MultiPlot
@@ -317,10 +318,10 @@ watch(
         :xMin="new Date(startTime).toISOString()"
         :xMax="new Date(endTime).toISOString()"
         :cursorTime="currentCursorTime"
-        topLeftAxisName="Rainfall (mm)"
-        topRightAxisName="Temperature (°C)"
+        :topLeftAxisName="t('Rainfall (mm)')"
+        :topRightAxisName="t('Temperature (°C)')"
         :bottomLeftAxisName="auth.hasFullLinkAccess ? 'TRSL (dB)' : estimateAxis"
-        :bottomRightAxisName="auth.hasFullLinkAccess ? 'Temperature (°C)' : ''"
+        :bottomRightAxisName="auth.hasFullLinkAccess ? t('Temperature (°C)') : ''"
         :thirdLeftAxisName="estimateAxis"
       />
     </div>

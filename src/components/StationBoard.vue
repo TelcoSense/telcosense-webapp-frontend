@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { computed, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
 import { useDocumentVisibility, useElementVisibility, useNetwork } from '@vueuse/core'
 import { useLandingMotion } from '@/composables/useLandingMotion'
@@ -137,7 +138,7 @@ watchEffect((cleanup) => {
   <div ref="board" class="board">
     <img
       :src="overhead"
-      alt="Environmental station board with sensor connectors at the top, power inputs below and the SIM holder at bottom right"
+      :alt="t('Environmental station board with sensor connectors at the top, power inputs below and the SIM holder at bottom right')"
       width="1280"
       height="1152"
       loading="lazy"

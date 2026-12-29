@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import { useConfigStore } from '@/stores/config'
 import { isFullLink, useLinksStore } from '@/stores/links'
 import { ref, watch } from 'vue'
@@ -109,13 +110,13 @@ watch(
         config.linkFilterVisible,
     }">
     <div v-if="config.linkFilterVisible">
-      <div class="w-full border-b border-line pb-1.5 text-ink">Link filter</div>
+      <div class="w-full border-b border-line pb-1.5 text-ink">{{ t('Link filter') }}</div>
       <!-- length filter -->
       <div class="py-2">
         <div class="flex justify-between">
-          <label class="text-ink">Length (m)</label>
+          <label class="text-ink">{{ t('Length (m)') }}</label>
           <button @click="links.resetLengthFilter" class="cursor-pointer text-error hover:underline">
-            Reset
+            {{ t('Reset') }}
           </button>
         </div>
         <div class="mt-1 flex justify-between">
@@ -134,9 +135,9 @@ watch(
       <!-- freq filter-->
       <div class="py-2">
         <div class="flex justify-between">
-          <label class="text-ink">Frequency (GHz)</label>
+          <label class="text-ink">{{ t('Frequency (GHz)') }}</label>
           <button @click="links.resetFrequencyFilter" class="cursor-pointer text-error hover:underline">
-            Reset
+            {{ t('Reset') }}
           </button>
         </div>
         <div class="mt-1 flex justify-between">
@@ -158,7 +159,7 @@ watch(
       </div>
       <!-- polarization -->
       <div class="py-2">
-        <span>Polarization: </span>
+        <span>{{ t('Polarization:') }} </span>
         <label v-for="p in ['V', 'H', 'X']" :key="p" class="mr-3">
           <input type="checkbox" :value="p" v-model="links.selectedPolarizations" class="mr-1" />
           {{ p }}
@@ -167,13 +168,13 @@ watch(
       <!-- by IDs -->
       <div class="hidden py-2 md:block">
         <div class="flex justify-between">
-          <label class="text-ink">Filter by link IDs</label>
+          <label class="text-ink">{{ t('Filter by link IDs') }}</label>
           <button @click="links.resetManualIdFilter" class="cursor-pointer text-error hover:underline">
-            Reset
+            {{ t('Reset') }}
           </button>
         </div>
         <input type="text" v-model="links.manualIdFilterInput"
-          @change="links.applyManualIdFilter(links.manualIdFilterInput)" placeholder="e.g. 101, 204, 350"
+          @change="links.applyManualIdFilter(links.manualIdFilterInput)" :placeholder="t('e.g. 101, 204, 350')"
           class="mt-1 w-full  bg-field p-1 text-ink " />
       </div>
       <!-- by IDs end -->
@@ -191,7 +192,7 @@ watch(
             </label>
 
             <button type="button" @click="collapsedGroups[group] = !collapsedGroups[group]"
-              class="cursor-pointer text-ink select-none hover:text-ink" title="Toggle group">
+              class="cursor-pointer text-ink select-none hover:text-ink" :title="t('Toggle group')">
               ({{ Object.values(techs).flat().length }})
               <span v-if="collapsedGroups[group]">▼</span>
               <span v-else>▲</span>
@@ -214,16 +215,16 @@ watch(
             ? 'button primary  enabled:hover:bg-highlight'
             : 'bg-field  enabled:hover:bg-highlight',
         ]">
-          Show link table
+          {{ t('Show link table') }}
         </button>
       </div>
       <div>
-        Showing
-        <span class="font-chivo text-notice">{{ links.filteredLinks.length }} of {{ links.links.length }}</span>
-        links
+        {{ t('Showing') }}
+        <span class="font-chivo text-notice">{{ links.filteredLinks.length }} {{ t('of') }} {{ links.links.length }}</span>
+        {{ cs ? '' : 'links' }}
       </div>
       <button @click="links.resetAllFilters" class="cursor-pointer text-error hover:underline">
-        Reset all filters
+        {{ t('Reset all filters') }}
       </button>
     </div>
   </div>

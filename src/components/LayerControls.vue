@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { useActiveLayer } from '@/composables/useActiveLayer'
 import { useConfigStore } from '@/stores/config'
 import { rainColors } from '@/rain'
@@ -127,7 +128,7 @@ watch(
 
 const sliderLabel = computed(() =>
   activeLayer.value && activeLayer.value.frames.length
-    ? `${sliderIndex.value + 1} of ${activeLayer.value.frames.length}`
+    ? `${sliderIndex.value + 1} ${t('of')} ${activeLayer.value.frames.length}`
     : '—',
 )
 
@@ -189,52 +190,52 @@ function setSpeed(event: Event) {
     <div v-if="!activeLayer.frames.length" class="frame-summary" role="status">
       {{
         activeLayer.loading
-          ? 'Loading frames…'
+          ? t('Loading frames…')
           : activeLayer.error
-            ? 'Frames unavailable'
-            : 'No frames in this range'
+            ? t('Frames unavailable')
+            : t('No frames in this range')
       }}
     </div>
     <template v-else-if="config.layerControlsVisible">
       <div class="transport">
-        <span>{{ activeLayer.name }}</span>
+        <span>{{ t(activeLayer.name) }}</span>
         <div v-if="!isFollowingPrimaryOnSecondary" class="step-controls">
           <button
             @click="activeLayer.changeFrame(-1)"
             :disabled="disablePrev"
-            aria-label="Previous frame"
-            title="Previous frame"
+            :aria-label="t('Previous frame')"
+            :title="t('Previous frame')"
           >
             <SkipBack :size="18" />
           </button>
           <button
             @click="togglePlayback"
             class="play"
-            :aria-label="activeLayer.isPlaying ? 'Pause playback' : 'Play playback'"
-            :title="activeLayer.isPlaying ? 'Pause playback' : 'Play playback'"
+            :aria-label="activeLayer.isPlaying ? t('Pause playback') : t('Play playback')"
+            :title="activeLayer.isPlaying ? t('Pause playback') : t('Play playback')"
           >
             <Pause v-if="activeLayer.isPlaying" :size="18" /><Play v-else :size="18" />
           </button>
           <button
             @click="activeLayer.changeFrame(1)"
             :disabled="disableNext"
-            aria-label="Next frame"
-            title="Next frame"
+            :aria-label="t('Next frame')"
+            :title="t('Next frame')"
           >
             <SkipForward :size="18" />
           </button>
         </div>
-        <Lock v-else :size="18" aria-label="Synchronized with primary map" />
+        <Lock v-else :size="18" :aria-label="t('Synchronized with primary map')" />
       </div>
       <div class="frame-meta mono">
-        <span><span class="sr-only">Current frame </span>{{ currentTime }}</span>
-        <Loader v-if="activeLayer.frameLoading" :size="16" aria-label="Loading frame" />
+        <span><span class="sr-only">{{ t('Current frame') }} </span>{{ currentTime }}</span>
+        <Loader v-if="activeLayer.frameLoading" :size="16" :aria-label="t('Loading frame')" />
         <span>{{ sliderLabel }}</span>
       </div>
       <input
         v-if="activeLayer.frames.length"
         type="range"
-        aria-label="Current frame"
+        :aria-label="t('Current frame')"
         min="0"
         :max="activeLayer.frames.length - 1"
         :aria-valuetext="currentTime"
@@ -258,10 +259,10 @@ function setSpeed(event: Event) {
       </div>
       <div v-if="!isFollowingPrimaryOnSecondary" class="adjustments">
         <label
-          >Opacity
+          >{{ t('Opacity') }}
           <input
             type="range"
-            aria-label="Opacity"
+            :aria-label="t('Opacity')"
             min="0"
             max="1"
             step="0.01"
@@ -270,10 +271,10 @@ function setSpeed(event: Event) {
           />
         </label>
         <label
-          >Speed
+          >{{ t('Speed') }}
           <input
             type="range"
-            aria-label="Speed"
+            :aria-label="t('Speed')"
             min="0.1"
             max="10"
             step="0.1"
@@ -287,10 +288,10 @@ function setSpeed(event: Event) {
     <button
       v-else
       class="frame-summary"
-      title="Show playback controls"
+      :title="t('Show playback controls')"
       @click="config.layerControlsVisible = true"
     >
-      Current frame <span class="mono">{{ currentTime }}</span>
+      {{ t('Current frame') }} <span class="mono">{{ currentTime }}</span>
     </button>
   </div>
 </template>

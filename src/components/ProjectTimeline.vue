@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import { computed } from 'vue'
 import { useNow } from '@vueuse/core'
 import { useLandingMotion } from '@/composables/useLandingMotion'
@@ -13,7 +14,9 @@ const projects = [
     end: '2025-12',
     colour: 'var(--rain)',
     summary: (completed: boolean) =>
-      `We ${completed ? 'mapped' : 'map'} rainfall intensity from changes in signal strength along commercial microwave links.`,
+      cs.value
+        ? `${completed ? 'Mapovali jsme' : 'Mapujeme'} intenzitu srážek ze změn síly signálu na komerčních mikrovlnných spojích.`
+        : `We ${completed ? 'mapped' : 'map'} rainfall intensity from changes in signal strength along commercial microwave links.`,
   },
   {
     name: 'TelcoTemp',
@@ -22,7 +25,9 @@ const projects = [
     end: '2026-06',
     colour: 'var(--temp)',
     summary: (completed: boolean) =>
-      `We ${completed ? 'trained' : 'train'} models to estimate air temperature from sensors inside microwave radios, filling gaps between weather stations.`,
+      cs.value
+        ? `${completed ? 'Trénovali jsme' : 'Trénujeme'} modely, které z údajů senzorů uvnitř mikrovlnných rádiových jednotek odhadují teplotu vzduchu mezi meteostanicemi.`
+        : `We ${completed ? 'trained' : 'train'} models to estimate air temperature from sensors inside microwave radios, filling gaps between weather stations.`,
   },
   {
     name: 'MultiGIS4Rivers',
@@ -31,7 +36,9 @@ const projects = [
     end: '2028-05',
     colour: 'var(--accent)',
     summary: (completed: boolean) =>
-      `This international CHIST-ERA project ${completed ? 'studied' : 'studies'} river ecosystems in Brazil, Spain and along the Czech–Polish border. We ${completed ? 'combined' : 'combine'} satellite imagery with CML data and readings from our custom-built loggers.`,
+      cs.value
+        ? `Mezinárodní projekt CHIST-ERA ${completed ? 'zkoumal' : 'zkoumá'} říční ekosystémy v Brazílii, ve Španělsku a na česko-polském pomezí. ${completed ? 'Kombinovali jsme' : 'Kombinujeme'} družicové snímky s daty z mikrovlnných spojů a měřeními z vlastních záznamníků.`
+        : `This international CHIST-ERA project ${completed ? 'studied' : 'studies'} river ecosystems in Brazil, Spain and along the Czech–Polish border. We ${completed ? 'combined' : 'combine'} satellite imagery with CML data and readings from our custom-built loggers.`,
   },
   {
     name: 'Disturbance monitoring',
@@ -40,7 +47,9 @@ const projects = [
     end: '2029-02-28',
     colour: 'var(--visited)',
     summary: (completed: boolean) =>
-      `${completed ? 'We worked on' : 'We’re developing'} an autonomous multisensor system to track when and where noise and artificial light from human activity reach the quiet zones of Krkonoše National Park.`,
+      cs.value
+        ? `${completed ? 'Pracovali jsme na vývoji autonomního multisenzorového systému' : 'Vyvíjíme autonomní multisenzorový systém'} pro sledování toho, kdy a kam do klidových území Krkonošského národního parku proniká hluk a umělé světlo způsobené lidskou činností.`
+        : `${completed ? 'We worked on' : 'We’re developing'} an autonomous multisensor system to track when and where noise and artificial light from human activity reach the quiet zones of Krkonoše National Park.`,
   },
 ]
 const first = Math.min(...projects.map((p) => Number(p.start.slice(0, 4))))
@@ -49,9 +58,16 @@ const years = Array.from({ length: last - first + 1 }, (_, index) => first + ind
 function month(date: string) {
   return (Number(date.slice(0, 4)) - first) * 12 + Number(date.slice(5, 7))
 }
-const label = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const label = computed(
+  () =>
+    new Intl.DateTimeFormat(cs.value ? 'cs-CZ' : 'en-GB', {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+)
 function format(date: string) {
-  return label.format(new Date(date))
+  return label.value.format(new Date(date))
 }
 
 // Month-only end dates include the whole month. Full dates include the last day in Brno.
@@ -91,10 +107,10 @@ const marker = computed(() => {
     :style="{ '--years': years.length, '--today': marker }"
   >
     <div class="timeline-heading">
-      <h2>Research projects</h2>
+      <h2>{{ t('Research projects') }}</h2>
       <div class="years mono" aria-hidden="true">
         <span v-for="year in years" :key="year">{{ year }}</span>
-        <span v-if="marker" class="today-label">Today</span>
+        <span v-if="marker" class="today-label">{{ t('Today') }}</span>
       </div>
     </div>
     <ol>
@@ -111,13 +127,13 @@ const marker = computed(() => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {{ project.name }}<span class="mono">{{ project.id }}</span>
+              {{ t(project.name) }}<span class="mono">{{ project.id }}</span>
             </a>
           </h3>
           <span
             class="status mono"
-            :data-project-pulse="motion && project.status === 'Ongoing' ? '' : undefined"
-            >{{ project.status }}</span
+            :data-project-pulse="motion && project.status === t('Ongoing') ? '' : undefined"
+            >{{ t(project.status) }}</span
           >
           <p class="muted">{{ project.summary }}</p>
         </div>

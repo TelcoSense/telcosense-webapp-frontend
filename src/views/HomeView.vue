@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import BuildVersions from '@/components/BuildVersions.vue'
-import { computed, useTemplateRef } from 'vue'
+import { watchEffect, computed, useTemplateRef } from 'vue'
 import { useElementSize, useWindowScroll } from '@vueuse/core'
 import HardwareSection from '@/components/HardwareSection.vue'
 import ProjectTimeline from '@/components/ProjectTimeline.vue'
@@ -19,23 +20,33 @@ const { height } = useElementSize(hero)
 const { y } = useWindowScroll()
 const covered = computed(() => Math.min(y.value, height.value) + 'px')
 
-document.title = 'TelcoSense Research Group'
+watchEffect(() => {
+  document.title = t('TelcoSense Research Group')
+})
 const members = [
   {
     name: 'Petr Musil',
     lead: true,
+    workCs:
+      'Koordinuje výzkum skupiny a řídí její projekty. Poskytuje konzultace při vývoji hardwaru a podílí se na mechanické konstrukci monitorovacích stanic a záznamníků dat.',
     work: 'Coordinates the group’s research and manages its projects. He advises on hardware development and contributes to the mechanical design of monitoring stations and data loggers.',
   },
   {
     name: 'Matěj Ištvánek',
+    workCs:
+      'Vyvíjí software pro analýzu a vizualizaci dat ze senzorů, specializuje se na zpracování zvuku a strojové učení a podílí se na vývoji firmwaru pro přístroje v terénu.',
     work: 'Develops software for analyzing and visualizing sensor data, specializes in audio processing and machine learning, and helps write firmware for field instruments.',
   },
   {
     name: 'Štěpán Miklánek',
+    workCs:
+      'Navrhuje hardware a píše firmware pro přístroje v terénu. Vyvíjí nástroje pro vizualizaci dat o životním prostředí a podílí se na projektech strojového učení.',
     work: 'Designs hardware and writes firmware for field instruments, develops tools for visualizing environmental data and contributes to machine learning projects.',
   },
   {
     name: 'Vojtěch Smejkal',
+    workCs:
+      'Navrhuje a na 3D tiskárně vyrábí kryty přístrojů a spravuje serverovou infrastrukturu skupiny. Zabývá se sjednocením sběru dat z mikrovlnných spojů u různých operátorů.',
     work: 'Designs and 3D prints instrument enclosures and maintains the group’s server infrastructure. He is interested in unifying CML data collection across network providers.',
   },
 ]
@@ -47,17 +58,32 @@ const members = [
       <div class="intro container" :style="{ '--covered': covered }">
         <h1 class="display">
           <img id="intro-logo" :src="logo" width="8580" height="1638" alt="TelcoSense" />
-          <span class="mono">Research Group</span>
+          <span class="mono">{{ t('Research Group') }}</span>
         </h1>
         <div class="overview">
-          <p>
+          <p v-if="cs">
+            K mapování srážek a teploty vzduchu v Česku využíváme
+            <strong>komerční mikrovlnné spoje (CML)</strong> mobilních sítí. Z toho, jak déšť
+            zeslabuje signál mezi anténami, odhadujeme průměrnou intenzitu srážek podél každého
+            spoje. Rádiové jednotky na obou koncích spoje měří také vlastní teplotu. Na těchto
+            datech trénujeme modely pro odhad venkovní teploty vzduchu.
+          </p>
+          <p v-else>
             We use <strong>commercial microwave links (CMLs)</strong> in mobile networks to map
             rainfall and air temperature across Czechia. We estimate average rainfall along each
             link by measuring how much rain weakens the signal between its antennas. The radios at
             either end also monitor their own temperature. We train models to estimate outdoor air
             temperature from those readings.
           </p>
-          <p>
+          <p v-if="cs">
+            Pro podrobnější měření v jednotlivých lokalitách navrhujeme a vyrábíme vlastní
+            <strong>senzory pro sledování životního prostředí</strong>. Díky solárnímu napájení
+            mohou naše stanice měřit i daleko od elektrické sítě. V chráněných územích sledujeme
+            pomocí záznamníků osvětlenosti, jak se v čase mění světelné podmínky. Vyvíjíme také
+            akustický záznamník, abychom mohli zkoumat, jak zvířata, počasí a lidská činnost
+            utvářejí zvukovou krajinu.
+          </p>
+          <p v-else>
             For a closer look at individual sites, we design and build our own
             <strong>environmental sensors</strong>. Our solar-powered stations let us monitor local
             conditions far from the power grid. In protected areas, we use illuminance loggers to
@@ -68,36 +94,49 @@ const members = [
       </div>
     </div>
     <section class="tools container" id="weather">
-      <h2>Weather maps</h2>
+      <h2>{{ t('Weather maps') }}</h2>
       <div class="destinations">
         <RouterLink to="/rain" target="_blank" rel="noopener noreferrer">
           <h3>TelcoRain</h3>
-          <p>
+          <p v-if="cs">
+            Déšť zeslabuje mikrovlnný signál mezi anténami. Z tohoto útlumu TelcoRain odhaduje, kde
+            a jak intenzivně prší.
+          </p>
+          <p v-else>
             Rain weakens microwave signals between antennas. TelcoRain uses that signal loss to
             estimate where it’s raining and how heavily.
           </p>
-          <span>Open rainfall map</span>
+          <span>{{ t('Open rainfall map') }}</span>
         </RouterLink>
         <RouterLink to="/temp" target="_blank" rel="noopener noreferrer">
           <h3>TelcoTemp</h3>
-          <p>
+          <p v-if="cs">
+            TelcoTemp využívá senzory uvnitř mikrovlnných rádiových jednotek k odhadu teploty
+            vzduchu mezi meteostanicemi.
+          </p>
+          <p v-else>
             TelcoTemp uses sensors inside microwave radios to estimate outdoor air temperature
             between weather stations.
           </p>
-          <span>Open temperature map</span>
+          <span>{{ t('Open temperature map') }}</span>
         </RouterLink>
       </div>
     </section>
     <section class="section station-section container" id="station">
       <div class="station-copy stack">
-        <h2>Brno weather station</h2>
-        <p>
+        <h2>{{ t('Brno weather station') }}</h2>
+        <p v-if="cs">
+          Naše stanice na střeše budovy na Technické 12 v Brně měří teplotu a vlhkost vzduchu i
+          rychlost větru. Srážky zaznamenává člunkový srážkoměr. Detektor aktuálního počasí Vaisala
+          pomocí optických senzorů určuje typ počasí a měří dohlednost v metrech.
+        </p>
+        <p v-else>
           Our rooftop station at Technická 12 in Brno measures air temperature, humidity and wind. A
           tipping-bucket rain gauge records rainfall, while a Vaisala present weather detector uses
           optical sensors to classify current weather conditions and measure visibility in metres.
         </p>
         <p class="muted">
-          Explore the past 12 hours of measurements at
+          {{ t('Explore the past 12 hours of measurements at') }}
           <a
             class="text-link"
             href="https://meteo.telcosense.cz"
@@ -107,7 +146,11 @@ const members = [
           >
         </p>
         <p class="muted">
-          For detailed station data, sign in to
+          {{
+            cs
+              ? 'Pro přístup k podrobným údajům ze stanice se přihlaste na'
+              : 'For detailed station data, sign in to'
+          }}
           <a
             class="text-link"
             href="https://grafana.telcorain.cz"
@@ -115,11 +158,15 @@ const members = [
             rel="noopener noreferrer"
             >grafana.telcorain.cz</a
           >
-          with your BUT account or
-          <a class="text-link" href="mailto:musilp@vut.cz?subject=Station%20data%20access"
-            >request access</a
-          >. If you need longer historical time series for research, you can request InfluxDB
-          access.
+          {{ cs ? 'pomocí účtu VUT nebo' : 'with your BUT account or' }}
+          <a class="text-link" href="mailto:musilp@vut.cz?subject=Station%20data%20access">{{
+            t('request access')
+          }}</a>.
+          {{
+            cs
+              ? 'Pokud pro výzkum potřebujete delší časové řady, můžete požádat o přístup do databáze InfluxDB.'
+              : 'If you need longer historical time series for research, you can request InfluxDB access.'
+          }}
         </p>
       </div>
       <StationPreview />
@@ -127,28 +174,36 @@ const members = [
     <HardwareSection />
     <section class="section team container" id="team">
       <div>
-        <p class="eyebrow">Department of Telecommunications</p>
-        <h2>Our team</h2>
+        <p class="eyebrow">{{ t('Department of Telecommunications') }}</p>
+        <h2>{{ t('Our team') }}</h2>
       </div>
       <ul class="members">
         <li v-for="member in members" :key="member.name">
           <h3 class="h4 row">
             {{ member.name }}
-            <span v-if="member.lead" class="eyebrow">Team lead</span>
+            <span v-if="member.lead" class="eyebrow">{{ t('Team lead') }}</span>
           </h3>
-          <p class="muted">{{ member.work }}</p>
+          <p class="muted">{{ cs ? member.workCs : member.work }}</p>
         </li>
       </ul>
     </section>
     <section class="section collaboration container" id="collaboration">
-      <h2>Collaboration</h2>
+      <h2>{{ t('Collaboration') }}</h2>
       <div class="stack measure">
-        <p>
+        <p v-if="cs">
+          Plánujete bakalářskou nebo diplomovou práci? Rádi s vámi probereme možné téma. Uvítáme
+          také spolupráci na projektech zaměřených na sledování životního prostředí, od vývoje
+          senzorů až po tvorbu softwaru pro vizualizaci měření v terénu.
+        </p>
+        <p v-else>
           If you’re planning a bachelor’s or master’s thesis, we’d be happy to discuss a topic with
           you. We also welcome joint projects in environmental monitoring, from developing sensor
           hardware to building software that visualizes field measurements.
         </p>
-        <p>Contact us at <a class="text-link" href="mailto:musilp@vut.cz">musilp@vut.cz</a></p>
+        <p>
+          {{ t('Contact us at') }}
+          <a class="text-link" href="mailto:musilp@vut.cz">musilp@vut.cz</a>
+        </p>
       </div>
     </section>
     <div id="research"><ProjectTimeline /></div>
@@ -157,10 +212,10 @@ const members = [
     <div class="container">
       <section class="funding">
         <div class="footer-heading">
-          <h2>Research funding</h2>
+          <h2>{{ t('Research funding') }}</h2>
           <div class="credit-logos">
-            <img :src="eu" alt="Funded by the European Union – NextGenerationEU" />
-            <img :src="tacr" alt="Technology Agency of the Czech Republic" />
+            <img :src="eu" :alt="t('Funded by the European Union – NextGenerationEU')" />
+            <img :src="tacr" :alt="t('Technology Agency of the Czech Republic')" />
             <a
               href="https://www.chistera.eu/projects-call-2023"
               target="_blank"
@@ -172,9 +227,16 @@ const members = [
         </div>
         <dl class="programmes">
           <div class="credit-row">
-            <dt>Environment for Life Programme</dt>
+            <dt>{{ t('Environment for Life Programme') }}</dt>
             <dd>
-              <p>
+              <p v-if="cs">
+                Technologická agentura České republiky spolufinancovala projekty „Systém detekce a
+                kvantifikace srážek na základě sítí mikrovlnných spojů“ (SS06020416) a „Prostorové
+                monitorování teploty vzduchu s využitím dat z mikrovlnných spojů“ (SS07020434). Oba
+                projekty získaly také podporu z Nástroje pro oživení a odolnost Evropské unie
+                prostřednictvím Národního plánu obnovy ČR.
+              </p>
+              <p v-else>
                 The Technology Agency of the Czech Republic co-funded “Precipitation detection and
                 quantification system based on networks of microwave links” (SS06020416) and
                 “Spatial Air Temperature Monitoring Using Microwave Links Data” (SS07020434). Both
@@ -184,9 +246,15 @@ const members = [
             </dd>
           </div>
           <div class="credit-row">
-            <dt>SIGMA Programme</dt>
+            <dt>{{ t('SIGMA Programme') }}</dt>
             <dd>
-              <p>
+              <p v-if="cs">
+                Technologická agentura České republiky financuje českou účast na projektu
+                „Vícerozměrná analýza dat pro správu říčních ekosystémů pomocí automatických
+                nástrojů pracujících v různých měřítkách“ (TQ14000002) v rámci mezinárodního grantu
+                <span class="inline-block">CHIST-ERA-23-MultiGIS-06</span>.
+              </p>
+              <p v-else>
                 The Technology Agency of the Czech Republic funds the Czech contribution to
                 “Multidimensional data analysis for the management of river ecosystems through
                 multiscale automatic tools” (TQ14000002) under international grant
@@ -195,9 +263,13 @@ const members = [
             </dd>
           </div>
           <div class="credit-row">
-            <dt>Environment for Life 2 Programme</dt>
+            <dt>{{ t('Environment for Life 2 Programme') }}</dt>
             <dd>
-              <p>
+              <p v-if="cs">
+                Program podporuje projekt „Autonomní multisenzorový systém pro monitorování rušivých
+                vlivů a zásahů v chráněných územích“ (SQ02010256).
+              </p>
+              <p v-else>
                 The programme supports “Autonomous Multisensor System for Monitoring Disturbances
                 and Interference in Protected Areas” (SQ02010256).
               </p>
@@ -207,10 +279,11 @@ const members = [
       </section>
       <div class="footer-body">
         <div class="affiliation">
-          <h2>Brno University of Technology</h2>
+          <h2>{{ t('Brno University of Technology') }}</h2>
           <p class="footer-affiliation">
-            Department of Telecommunications<br />Faculty of Electrical Engineering and
-            Communication
+            {{ t('Department of Telecommunications') }}<br />{{
+              t('Faculty of Electrical Engineering and Communication')
+            }}
           </p>
         </div>
         <figure>
@@ -219,27 +292,31 @@ const members = [
             loading="lazy"
             width="1040"
             height="760"
-            alt="Faculty of Electrical Engineering and Communication at Brno University of Technology"
+            :alt="
+              t(
+                'Faculty of Electrical Engineering and Communication at Brno University of Technology',
+              )
+            "
           />
           <figcaption class="caption row between">
             <a
               class="text-link"
               href="https://www.google.com/maps/search/?api=1&amp;query=Faculty+of+Electrical+Engineering+and+Communication%2C+Brno+University+of+Technology%2C+Brno%2C+Czechia"
-              aria-label="FEEC, Brno on Google Maps"
+              :aria-label="t('FEEC, Brno on Google Maps')"
               target="_blank"
               rel="noopener noreferrer"
-              >FEEC, Brno</a
+              >{{ t('FEEC, Brno') }}</a
             >
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
               rel="noopener noreferrer"
-              >© OpenStreetMap contributors</a
+              >{{ t('© OpenStreetMap contributors') }}</a
             >
           </figcaption>
         </figure>
         <div class="credit-logos group-logos">
-          <img :src="university" alt="Brno University of Technology" />
+          <img :src="university" :alt="t('Brno University of Technology')" />
           <img class="group-logo" :src="logo" alt="TelcoSense" />
         </div>
         <BuildVersions />

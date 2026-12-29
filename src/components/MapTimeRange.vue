@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { useConfigStore } from '@/stores/config'
 import { datetimeFormat, parseMapTime } from '@/utils'
 import { computed, ref } from 'vue'
@@ -40,35 +41,35 @@ function apply() {
 
 <template>
   <div class="map-time">
-    <div class="map-period" role="group" aria-label="Time mode">
-      <button :aria-pressed="config.realtime" @click="config.setToRealtime()">Realtime</button>
+    <div class="map-period" role="group" :aria-label="t('Time mode')">
+      <button :aria-pressed="config.realtime" @click="config.setToRealtime()">{{ t('Realtime') }}</button>
       <button :aria-pressed="!config.realtime" aria-haspopup="dialog" @click="chooseRange">
-        Historic
+        {{ t('Historic') }}
       </button>
     </div>
-    <button class="bounds" title="Choose time range" aria-haspopup="dialog" @click="chooseRange">
-      <span>Start</span>
+    <button class="bounds" :title="t('Choose time range')" aria-haspopup="dialog" @click="chooseRange">
+      <span>{{ t('Start') }}</span>
       <time :datetime="config.start ?? undefined">{{ format(config.start) }}</time>
-      <span>End</span>
+      <span>{{ t('End') }}</span>
       <time :datetime="config.end ?? undefined">{{ format(config.end) }}</time>
     </button>
     <dialog ref="calendar" class="panel" aria-labelledby="range-title" @keydown.esc.stop>
       <form class="stack" @submit.prevent="apply">
-        <h2 id="range-title">Historic time range</h2>
+        <h2 id="range-title">{{ t('Historic time range') }}</h2>
         <p class="caption">
-          Choose up to 31 days in
-          {{ config.datetimeFormat === 'UTC' ? 'UTC' : 'Prague local time' }}.
+          {{ t('Choose up to 31 days in') }}
+          {{ config.datetimeFormat === 'UTC' ? 'UTC' : t('Prague local time') }}.
         </p>
         <label class="field"
-          >Start<input type="datetime-local" class="input" v-model="start" :max="latest" required
+          >{{ t('Start') }}<input type="datetime-local" class="input" v-model="start" :max="latest" required
         /></label>
         <label class="field"
-          >End<input type="datetime-local" class="input" v-model="end" :max="latest" required
+          >{{ t('End') }}<input type="datetime-local" class="input" v-model="end" :max="latest" required
         /></label>
-        <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+        <p v-if="error" class="field-error" role="alert">{{ t(error) }}</p>
         <div class="row">
-          <button type="button" class="button" @click="calendar?.close()">Cancel</button>
-          <button type="submit" class="button primary" :disabled="!!error">Apply range</button>
+          <button type="button" class="button" @click="calendar?.close()">{{ t('Cancel') }}</button>
+          <button type="submit" class="button primary" :disabled="!!error">{{ t('Apply range') }}</button>
         </div>
       </form>
     </dialog>
@@ -140,7 +141,7 @@ h2 {
     font-size: var(--caption-size);
   }
 }
-@media (max-width: 559px) {
+@media (max-width: 740px) {
   .map-time {
     position: absolute;
     top: calc(100% - 44px);

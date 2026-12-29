@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import {
   SatelliteDish,
   CloudSun,
@@ -59,11 +60,11 @@ function toggleLayers() {
 }
 </script>
 <template>
-  <div class="map-tools" role="group" aria-label="Map controls">
+  <div class="map-tools" role="group" :aria-label="t('Map controls')">
     <button
       v-if="links.hasLinks"
-      title="Microwave links"
-      aria-label="Microwave links"
+      :title="t('Microwave links')"
+      :aria-label="t('Microwave links')"
       :aria-pressed="!links.hideAll"
       @click="links.hideAll = !links.hideAll"
     >
@@ -71,8 +72,8 @@ function toggleLayers() {
     </button>
     <button
       v-if="stations.hasStations"
-      title="Weather stations"
-      aria-label="Weather stations"
+      :title="t('Weather stations')"
+      :aria-label="t('Weather stations')"
       :aria-pressed="!stations.hideAll"
       @click="stations.hideAll = !stations.hideAll"
     >
@@ -80,8 +81,8 @@ function toggleLayers() {
     </button>
     <button
       v-if="canCompare"
-      title="Compare maps"
-      aria-label="Compare maps"
+      :title="t('Compare maps')"
+      :aria-label="t('Compare maps')"
       :aria-pressed="config.splitView"
       @click="config.toggleSplitView"
     >
@@ -90,8 +91,8 @@ function toggleLayers() {
     <button
       v-if="links.hasLinks && auth.hasFullLinkAccess"
       id="link-filter-button"
-      title="Filter links"
-      aria-label="Filter links"
+      :title="t('Filter links')"
+      :aria-label="t('Filter links')"
       :aria-expanded="config.linkFilterVisible"
       @click="toggleFilters"
     >
@@ -99,8 +100,8 @@ function toggleLayers() {
     </button>
     <button
       id="layer-button-main"
-      title="Map layers"
-      aria-label="Map layers"
+      :title="t('Map layers')"
+      :aria-label="t('Map layers')"
       :aria-expanded="config.mainLayerSwitcherVisible"
       @click="toggleLayers"
     >
@@ -108,8 +109,8 @@ function toggleLayers() {
     </button>
     <button
       v-if="activeLayerMain"
-      title="Playback controls"
-      aria-label="Playback controls"
+      :title="t('Playback controls')"
+      :aria-label="t('Playback controls')"
       :aria-pressed="config.layerControlsVisible && !config.chartsCoverMap"
       @click="toggleControl('layerControlsVisible')"
     >
@@ -117,8 +118,8 @@ function toggleLayers() {
     </button>
     <button
       v-if="activeLayerMain"
-      title="Legend"
-      aria-label="Legend"
+      :title="t('Legend')"
+      :aria-label="t('Legend')"
       :aria-pressed="config.showLegend"
       @click="toggleControl('barVisible')"
     >
@@ -126,8 +127,8 @@ function toggleLayers() {
     </button>
     <button
       v-if="(weather.stationIds.length || cml.cmlIds.length) && config.start && config.end"
-      title="Charts"
-      aria-label="Charts"
+      :title="t('Charts')"
+      :aria-label="t('Charts')"
       :aria-expanded="config.dataPlottingVisible"
       @click="config.dataPlottingVisible = !config.dataPlottingVisible"
     >

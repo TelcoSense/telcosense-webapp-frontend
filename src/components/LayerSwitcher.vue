@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { useActiveLayer } from '@/composables/useActiveLayer'
 import { useImageLayer } from '@/composables/useImageLayer'
 import { useMap } from '@/composables/useMap'
@@ -154,8 +155,8 @@ onMounted(() => {
 })
 </script>
 <template>
-  <section class="panel layer-switcher" aria-label="Available layers">
-    <h3 class="h4">Map layers</h3>
+  <section class="panel layer-switcher" :aria-label="t('Available layers')">
+    <h3 class="h4">{{ t('Map layers') }}</h3>
     <div v-for="section in sections" :key="section.group">
       <h4 class="eyebrow">{{ section.group === 'CHMI' ? 'ČHMÚ' : section.group }}</h4>
       <button
@@ -166,11 +167,11 @@ onMounted(() => {
         :disabled="!isActive(id) && isLayerDisabled(layer)"
         class="button"
       >
-        {{ label }}
-        <span v-if="isLayerLoading(id, layer)" class="caption">Loading…</span>
-        <span v-else-if="layer.value.error.value" class="caption">Unavailable</span>
+        {{ t(label) }}
+        <span v-if="isLayerLoading(id, layer)" class="caption">{{ t('Loading…') }}</span>
+        <span v-else-if="layer.value.error.value" class="caption">{{ t('Unavailable') }}</span>
         <span v-else-if="isLayerDisabled(layer)" class="caption">{{
-          isCustomRangeUnset ? 'Select dates' : 'No frames'
+          isCustomRangeUnset ? t('Select dates') : t('No frames')
         }}</span>
       </button>
     </div>

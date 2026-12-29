@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
 import { useLinksStore } from '@/stores/links'
 import { isFullLink } from '@/stores/links'
 import { storeToRefs } from 'pinia'
@@ -54,18 +55,18 @@ function cellClass(id: number, truncate = false) {
 <template>
   <div class="link-table absolute w-full max-w-screen-xl  bg-panel p-2 text-ink">
     <div class="mb-2 flex flex-row items-center justify-between gap-x-2">
-      <input v-model="searchQuery" type="text" aria-label="Find link" placeholder="Find link by ID, site, or IP address..."
+      <input v-model="searchQuery" type="text" :aria-label="t('Find link')" :placeholder="t('Find link by ID, site, or IP address...')"
         class="w-[75%]  bg-field p-1 text-sm text-ink  " />
 
       <div class="flex items-center gap-x-2">
         <div class="text-sm text-nowrap">
-          Found
-          <span class="font-chivo text-notice">{{ filteredAndSearchedLinks.length }}</span> links
+          {{ t('Found') }}
+          <span class="font-chivo text-notice">{{ filteredAndSearchedLinks.length }}</span> {{ cs ? '' : 'links' }}
         </div>
 
         <button id="table-button-close" @click="store.showLinkTable = false" :class="[
           'cursor-pointer   px-3 py-1 text-ink  text-sm bg-field  enabled:hover:bg-highlight']">
-          Close
+          {{ t('Close') }}
         </button>
       </div>
     </div>
@@ -75,25 +76,25 @@ function cellClass(id: number, truncate = false) {
         <thead class="sticky top-0 z-10 bg-panel">
           <tr>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">ID</th>
-            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">Site A</th>
-            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">Site B</th>
+            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">{{ t('Site A') }}</th>
+            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">{{ t('Site B') }}</th>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">IP A</th>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">IP B</th>
 
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">
-              Freq A (GHz)
+              {{ t('Freq A (GHz)') }}
             </th>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">
-              Freq B (GHz)
+              {{ t('Freq B (GHz)') }}
             </th>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">
-              Length (m)
+              {{ t('Length (m)') }}
             </th>
             <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">Pol.</th>
             <th class="truncate border-b border-line px-3 py-2 font-normal whitespace-nowrap">
-              Tech
+              {{ t('Tech') }}
             </th>
-            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">Hide</th>
+            <th class="border-b border-line px-3 py-2 font-normal whitespace-nowrap">{{ t('Hide') }}</th>
           </tr>
         </thead>
         <tbody>

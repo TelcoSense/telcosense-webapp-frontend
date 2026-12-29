@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locale'
 import { token } from '@/theme'
 import { datetimeFormat, escapeText } from '@/utils'
 import { useDeviceStore } from '@/stores/device'
@@ -88,7 +89,8 @@ const measurements: Record<string, { label: string; unit: string; color: string 
 }
 
 function measurement(name: string) {
-  return measurements[name] ?? { label: name, unit: '', color: token('text') }
+  const item = measurements[name]
+ return item ? {...item,label:t(item.label)} : { label: name, unit: '', color: token('text') }
 }
 
 const seriesNames = computed(() =>
@@ -239,11 +241,11 @@ function tooltipFormatter(params) {
   const lines = sorted.map((p) => {
     const v = p?.data?.[1]
     const { label, unit } = measurement(p.seriesName)
-    const valText = Number.isFinite(v) ? String(+v.toFixed(2)) + ' ' + unit : 'No sample'
+    const valText = Number.isFinite(v) ? String(+v.toFixed(2)) + ' ' + unit : t('No sample')
     return `${p.marker}${escapeText(label)}  ${valText}`
   })
   return [
-    escapeText(header) + ' ' + (cfgStore.datetimeFormat === 'UTC' ? 'UTC' : 'Prague'),
+    escapeText(header) + ' ' + (cfgStore.datetimeFormat === 'UTC' ? 'UTC' : t('Prague')),
     ...lines,
   ].join('<br/>')
 }
@@ -461,7 +463,7 @@ watch(
 
 <template>
   <div class="series-chart">
-    <div class="series-keys" role="group" aria-label="Visible series">
+    <div class="series-keys" role="group" :aria-label="t('Visible series')">
       <button
         v-for="name in seriesNames"
         :key="name"

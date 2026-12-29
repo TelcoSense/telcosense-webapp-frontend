@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { cs, t } from '@/locale'
+import LanguageToggle from '@/components/LanguageToggle.vue'
 import axios from 'axios'
 
 import { api } from '@/api'
@@ -46,6 +48,8 @@ const expiryWarning = computed(() => {
   }
 
   const minutesLeft = Math.max(1, Math.ceil(remainingTime.value / 60))
+  if (cs.value)
+    return `Pokud další požadavek neobnoví platnost tokenu, vyprší přibližně za ${minutesLeft} min.`
   return `Token expires in about ${minutesLeft} min unless another request refreshes it.`
 })
 
@@ -130,34 +134,37 @@ function closeMenu() {
     <button
       type="button"
       class="map-product"
-      :title="route.name === 'rain' ? 'Switch to TelcoTemp' : 'Switch to TelcoRain'"
+      :title="route.name === 'rain' ? t('Switch to TelcoTemp') : t('Switch to TelcoRain')"
       @click="toggleRoute"
     >
       {{ routeLabel }}
     </button>
     <MapTimeRange />
     <DatetimeToggle />
+    <LanguageToggle />
     <div ref="profileMenuWrapper" class="profile">
       <button
         class="button ghost"
         :aria-expanded="menuVisible"
-        aria-label="Account and settings"
-        title="Account and settings"
+        :aria-label="t('Account and settings')"
+        :title="t('Account and settings')"
         @click="menuVisible = !menuVisible"
       >
         <UserRound :size="19" />
       </button>
       <div v-if="menuVisible" class="panel stack profile-menu">
         <div>
-          {{ auth.username || 'Guest' }} <span class="muted">{{ auth.org }}</span>
+          {{ auth.username || t('Guest') }} <span class="muted">{{ auth.org }}</span>
         </div>
         <div v-if="expiryWarning" class="notice">{{ expiryWarning }}</div>
         <slot name="settings" />
         <button v-if="auth.canManageUsers" class="button" @click="toggleAdminPanel">
-          Admin panel
+          {{ t('Admin panel') }}
         </button>
-        <button v-if="auth.isLoggedIn" class="button primary" @click="logout">Sign out</button>
-        <button v-else class="button primary" @click="pushToLogin">Sign in</button>
+        <button v-if="auth.isLoggedIn" class="button primary" @click="logout">
+          {{ t('Sign out') }}
+        </button>
+        <button v-else class="button primary" @click="pushToLogin">{{ t('Sign in') }}</button>
       </div>
     </div>
     <AdminPanel
