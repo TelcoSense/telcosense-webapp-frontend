@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useNow } from '@vueuse/core'
+import { useLandingMotion } from '@/composables/useLandingMotion'
+
+const motion = useLandingMotion()
 
 const projects = [
   {
@@ -111,7 +114,11 @@ const marker = computed(() => {
               {{ project.name }}<span class="mono">{{ project.id }}</span>
             </a>
           </h3>
-          <span class="status mono">{{ project.status }}</span>
+          <span
+            class="status mono"
+            :data-project-pulse="motion && project.status === 'Ongoing' ? '' : undefined"
+            >{{ project.status }}</span
+          >
           <p class="muted">{{ project.summary }}</p>
         </div>
         <div
@@ -204,6 +211,18 @@ a:hover span {
 }
 [data-status='Ongoing'] .status {
   color: var(--accent);
+}
+[data-project-pulse] {
+  width: fit-content;
+  animation: status-glow 3.2s ease-in-out infinite;
+}
+@keyframes status-glow {
+  50% {
+    filter: drop-shadow(0 0 5px var(--accent));
+  }
+}
+[data-status='Completed'] .status {
+  color: var(--info);
 }
 [data-status='Completed'] .status::before {
   content: none;
