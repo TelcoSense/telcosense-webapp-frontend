@@ -223,6 +223,7 @@ function pick(day: string) {
 
 <style scoped>
 .coverage {
+  --day-size: 1.875rem;
   container-type: inline-size;
   min-width: 0;
   font-size: var(--ui-size);
@@ -232,8 +233,12 @@ h3 {
   font-size: var(--ui-size);
 }
 .key {
-  margin-block: var(--s2);
+  margin-block: var(--s1);
   gap: var(--s3);
+}
+.key span::before,
+.year svg {
+  border-radius: calc(var(--radius-sm) / 2);
 }
 .key span::before {
   content: '';
@@ -280,8 +285,9 @@ h3 {
   background: transparent;
 }
 .year svg {
+  overflow: hidden;
   width: 100%;
-  height: 1rem;
+  height: 0.75rem;
 }
 .year rect {
   fill: var(--coverage);
@@ -291,23 +297,24 @@ h3 {
   outline-offset: 1px;
 }
 .month {
-  margin-block: var(--s2);
+  margin-block: var(--s1);
 }
 .month .button {
-  padding: var(--s2);
-  min-width: var(--control);
+  padding: var(--s1);
+  min-width: var(--day-size);
+  min-height: var(--day-size);
 }
 .calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--s1);
+  gap: 2px;
   text-align: center;
 }
 .calendar button {
-  min-height: var(--control);
+  min-height: var(--day-size);
   background: var(--surface-inset);
   border: none;
-  border-bottom: var(--s1) solid var(--coverage);
+  border-bottom: 3px solid var(--coverage);
 }
 .calendar button.empty {
   color: var(--muted);
@@ -322,7 +329,15 @@ h3 {
   visibility: hidden;
 }
 .detail {
-  margin-top: var(--s2);
+  margin-top: var(--s1);
   font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .coverage {
+    --day-size: 2.25rem;
+  }
+  .year button {
+    min-height: var(--s5);
+  }
 }
 </style>

@@ -130,44 +130,42 @@ function apply() {
       @close="visible = false"
       @keydown.esc.stop
     >
-      <form class="stack" @submit.prevent="apply">
+      <form class="range-layout" @submit.prevent="apply">
         <h2 id="range-title">{{ t('Historic time range') }}</h2>
-        <div class="range-layout">
-          <div class="stack options">
-            <label class="field"
-              >{{ t('Browse layer') }}
-              <select v-model="preview" class="input" @change="showProduct = true">
-                <option v-for="product in products" :key="product.id" :value="product.id">
-                  {{ t(product.label) }}
-                </option>
-              </select>
-            </label>
-            <p class="caption">
-              {{ t('Choose up to 31 days in') }}
-              {{ config.datetimeFormat === 'UTC' ? 'UTC' : t('Prague local time') }}.
-            </p>
-            <label class="field"
-              >{{ t('Start')
-              }}<input type="datetime-local" class="input" v-model="start" :max="latest" required
-            /></label>
-            <label class="field"
-              >{{ t('End')
-              }}<input type="datetime-local" class="input" v-model="end" :max="latest" required
-            /></label>
-            <p v-if="error" class="field-error" role="alert">{{ t(error) }}</p>
-            <p v-if="showProduct && target" class="caption source">
-              {{ t('Primary map') }} <strong>{{ t(target.label) }}</strong>
-            </p>
-          </div>
-          <MapAvailability
-            v-if="visible"
-            :layer="preview"
-            :selected="selected"
-            :initial="initialMonth"
-            @pick="pick"
-          />
+        <div class="stack options">
+          <label class="field"
+            >{{ t('Browse layer') }}
+            <select v-model="preview" class="input" @change="showProduct = true">
+              <option v-for="product in products" :key="product.id" :value="product.id">
+                {{ t(product.label) }}
+              </option>
+            </select>
+          </label>
+          <p class="caption">
+            {{ t('Choose up to 31 days in') }}
+            {{ config.datetimeFormat === 'UTC' ? 'UTC' : t('Prague local time') }}.
+          </p>
+          <label class="field"
+            >{{ t('Start')
+            }}<input type="datetime-local" class="input" v-model="start" :max="latest" required
+          /></label>
+          <label class="field"
+            >{{ t('End')
+            }}<input type="datetime-local" class="input" v-model="end" :max="latest" required
+          /></label>
+          <p v-if="error" class="field-error" role="alert">{{ t(error) }}</p>
+          <p v-if="showProduct && target" class="caption source">
+            {{ t('Primary map') }} <strong>{{ t(target.label) }}</strong>
+          </p>
         </div>
-        <div class="row">
+        <MapAvailability
+          v-if="visible"
+          :layer="preview"
+          :selected="selected"
+          :initial="initialMonth"
+          @pick="pick"
+        />
+        <div class="row actions">
           <button type="button" class="button" @click="calendar?.close()">{{ t('Cancel') }}</button>
           <button type="submit" class="button primary" :disabled="!!error">
             {{ t('Apply range') }}
@@ -206,9 +204,10 @@ time {
 dialog {
   --muted: color-mix(in srgb, var(--text) 80%, var(--surface));
   --hover: color-mix(in srgb, var(--surface) 88%, var(--text));
-  --radius-sm: 0px;
   margin: auto;
-  width: min(96vw, 47rem);
+  width: min(96vw, 43rem);
+  max-width: 96vw;
+  padding: var(--s3);
   overflow: auto;
   max-height: 94dvh;
   color: var(--text);
@@ -222,36 +221,50 @@ h2 {
 }
 .range-layout {
   display: grid;
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
-  gap: var(--s6);
+  grid-template-columns: minmax(0, 16.5rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: var(--s3) var(--s5);
+}
+.coverage {
+  grid-column: 2;
+  grid-row: 1 / 4;
+}
+.actions {
+  justify-content: flex-end;
 }
 .options {
   min-width: 0;
+  gap: var(--s3);
 }
 @media (max-width: 42rem) {
   .range-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
   }
   .options {
+    container-type: inline-size;
     gap: var(--s2);
   }
   .options .field {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 4.5em minmax(0, 1fr);
     align-items: center;
   }
   .options .source {
     display: none;
   }
   .options .field:first-child {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .row {
+  .input {
+    padding: var(--s1) var(--s2);
+  }
+  .actions {
     position: sticky;
-    bottom: calc(-1 * var(--s4));
+    bottom: calc(-1 * var(--s3));
     background: var(--surface);
-    padding-block: var(--s2);
+    padding-block: var(--s1);
   }
 }
 .options .caption {
@@ -266,8 +279,12 @@ h2 {
 .input {
   min-width: 0;
 }
-.row {
-  justify-content: flex-end;
+@container (max-width: 21rem) {
+  .options .field,
+  .options .field:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
 }
 @media (pointer: coarse) {
   .input {
