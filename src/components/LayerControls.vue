@@ -3,7 +3,7 @@ import { t } from '@/locale'
 import { useActiveLayer } from '@/composables/useActiveLayer'
 import { useConfigStore } from '@/stores/config'
 import { rainColors } from '@/rain'
-import { chmiStops, telcoStops } from '@/temperature'
+import { chmiStops } from '@/temperature'
 import { datetimeFormat } from '@/utils'
 import { computed, ref, watch } from 'vue'
 
@@ -55,7 +55,7 @@ const activeLayer = computed(() =>
 const config = useConfigStore()
 
 function colorFromTemp(temp: number) {
-  const stops = activeLayer.value?.id === 'tempchmi' ? chmiStops : telcoStops
+  const stops = chmiStops
   for (let i = stops.length - 1; i >= 0; i--) {
     if (temp >= stops[i].value) return stops[i].color
   }
@@ -64,7 +64,7 @@ function colorFromTemp(temp: number) {
 
 const isTemperatureLayer = computed(() => {
   const id = activeLayer.value?.id
-  return id === 'tempcz' || id === 'tempchmi'
+  return id === 'tempcz' || id === 'tempref' || id === 'tempchmi'
 })
 
 const isFollowingPrimaryOnSecondary = computed(() => {
@@ -129,7 +129,7 @@ watch(
 const sliderLabel = computed(() =>
   activeLayer.value && activeLayer.value.frames.length
     ? `${sliderIndex.value + 1} ${t('of')} ${activeLayer.value.frames.length}`
-    : '—',
+    : t('No data'),
 )
 
 const frameColors = computed(() => {
@@ -171,7 +171,7 @@ const sliderGradient = computed(() => {
 
 const currentTime = computed(() => {
   const frame = activeLayer.value?.frames[sliderIndex.value]
-  return frame ? datetimeFormat(frame.timestamp, config.datetimeFormat) : '—'
+  return frame ? datetimeFormat(frame.timestamp, config.datetimeFormat) : t('No data')
 })
 
 function setSpeed(event: Event) {

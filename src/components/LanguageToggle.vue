@@ -10,8 +10,7 @@ import { cs } from '@/locale'
     :lang="cs ? 'en' : 'cs'"
     @click="cs = !cs"
   >
-    <span :class="{ active: !cs }">EN</span><span aria-hidden="true">/</span
-    ><span :class="{ active: cs }">CZ</span>
+    <span :class="{ active: !cs }">EN</span><span :class="{ active: cs }">CZ</span>
   </button>
 </template>
 <style scoped>

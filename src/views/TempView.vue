@@ -7,7 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import 'leaflet/dist/leaflet.css'
 
-import { chmiBand, telcoStops } from '@/temperature'
+import { chmiBand } from '@/temperature'
 import { Copy } from 'lucide-vue-next'
 import { escapeText } from '@/utils'
 
@@ -237,7 +237,7 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
   const overlay = layerInst.getOverlay()
   if (!overlay) return
   const hex = getOverlayPixelHex(m as L.Map, overlay as L.ImageOverlay, latlng)
-  const decoded = hex ? (active.id === 'tempchmi' ? chmiBand(hex) : closestTemperatureFromHex(hex)) : null
+  const decoded = hex ? chmiBand(hex) : null
   clearTooltip(target)
   const tt = L.tooltip({
     direction: 'top',
@@ -254,40 +254,6 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
 
   tt.addTo(m as L.Map)
   clickTooltipByMap.set(target, tt)
-}
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const h = hex.replace('#', '')
-  if (h.length !== 6) return null
-  return {
-    r: parseInt(h.slice(0, 2), 16),
-    g: parseInt(h.slice(2, 4), 16),
-    b: parseInt(h.slice(4, 6), 16),
-  }
-}
-
-function colorDistanceSq(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) {
-  const dr = a.r - b.r
-  const dg = a.g - b.g
-  const db = a.b - b.b
-  return dr * dr + dg * dg + db * db
-}
-
-function closestTemperatureFromHex(hex: string): number | null {
-  const rgb = hexToRgb(hex.toLowerCase())
-  if (!rgb) return null
-  let bestDist = Infinity
-  let bestValue: number | null = null
-  for (const p of telcoStops) {
-    const prgb = hexToRgb(p.color)
-    if (!prgb) continue
-    const d = colorDistanceSq(rgb, prgb)
-    if (d < bestDist) {
-      bestDist = d
-      bestValue = p.value
-    }
-  }
-  return bestValue
 }
 
 function rgbaToHex(r: number, g: number, b: number) {
@@ -329,10 +295,12 @@ function getOverlayPixelHex(
 
 function getLayerInstanceById(id: string, target: 'main' | 'secondary'): ImageSequenceLayer | null {
   if (target === 'main') {
+    if (id === 'tempref') return layers.tempref
     if (id === 'tempcz') return layers.tempcz
     if (id === 'tempchmi') return layers.tempchmi
     return null
   } else {
+    if (id === 'tempref') return layers.temprefSecondary
     if (id === 'tempcz') return layers.tempczSecondary
     if (id === 'tempchmi') return layers.tempchmiSecondary
     return null
@@ -982,12 +950,12 @@ watch(
 
         <!-- primary -->
         <TempBar v-if="activeLayerMain && config.showLegend"
-          :layer-id="activeLayerMain.id" :timestamp="activeLayerMain.currentTimestamp"
+          :timestamp="activeLayerMain.currentTimestamp"
           :image="getLayerInstanceById(activeLayerMain.id, 'main')?.getOverlay()?.getElement()"
           :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" />
         <!-- secondary -->
         <TempBar v-if="activeLayerSecondary && config.showLegend"
-          :layer-id="activeLayerSecondary.id" :timestamp="activeLayerSecondary.currentTimestamp"
+          :timestamp="activeLayerSecondary.currentTimestamp"
           :image="getLayerInstanceById(activeLayerSecondary.id, 'secondary')?.getOverlay()?.getElement()" />
 
         <DataPlotting v-show="config.dataPlottingVisible && !config.hideUI" :start="config.start" :end="config.end" />

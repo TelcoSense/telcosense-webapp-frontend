@@ -9,7 +9,7 @@ import 'leaflet/dist/leaflet.css'
 
 import type { FullLink } from '@/stores/links'
 import { isFullLink } from '@/stores/links'
-import { rainColors, MAXZ_DBZ, MERGE1H_MM } from '@/rain'
+import { rainReading } from '@/rain'
 import { Copy } from 'lucide-vue-next'
 import { escapeText } from '@/utils'
 
@@ -239,7 +239,7 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
   const overlay = layerInst.getOverlay()
   if (!overlay) return
   const hex = getOverlayPixelHex(m as L.Map, overlay as L.ImageOverlay, latlng)
-  const decoded = hex ? decodeValueFromHex(active.id, hex) : null
+  const decoded = hex ? rainReading(active.id, hex) : null
   clearTooltip(target)
   const tt = L.tooltip({
     direction: 'top',
@@ -254,36 +254,6 @@ function showTooltipOnTarget(target: 'main' | 'secondary', latlng: L.LatLng) {
 
   tt.addTo(m as L.Map)
   clickTooltipByMap.set(target, tt)
-}
-
-function normHex(h: string) {
-  return h.trim().toLowerCase()
-}
-
-function paletteIndex(hex: string): number {
-  return rainColors.map(normHex).indexOf(normHex(hex))
-}
-
-function dbzToRainRateMmH(dbz: number): number {
-  const Z = Math.pow(10, dbz / 10)
-  const R = Math.pow(Z / 200, 1 / 1.6)
-  return R
-}
-
-function decodeValueFromHex(layerId: string, hex: string): string | null {
-  const i = paletteIndex(hex)
-  if (i < 0) return null
-
-  if (layerId === 'maxz' || layerId === 'cappi2km')
-    return `${MAXZ_DBZ[i]} dBZ (${dbzToRainRateMmH(MAXZ_DBZ[i]).toFixed(1)} mm/h)`
-  if (layerId === 'merge1h' || layerId === 'rainsum')
-    return `${MERGE1H_MM[i]} mm`
-  if (layerId === 'raincz') {
-    const dbz = MAXZ_DBZ[i]
-    const mmh = dbzToRainRateMmH(dbz)
-    return `${mmh.toFixed(1)} mm/h`
-  }
-  return null
 }
 
 function rgbaToHex(r: number, g: number, b: number, a = 255) {
@@ -332,14 +302,14 @@ function getLayerInstanceById(id: string, target: 'main' | 'secondary'): ImageSe
     if (id === 'cappi2km') return layers.cappi2km
     if (id === 'merge1h') return layers.merge1h
     if (id === 'raincz') return layers.raincz
-    // if (id === 'rainsum') return layers.rainSum
+    if (id === 'rainsum') return layers.rainSum
     return null
   } else {
     if (id === 'maxz') return layers.maxzSecondary
     if (id === 'cappi2km') return layers.cappi2kmSecondary
     if (id === 'merge1h') return layers.merge1hSecondary
     if (id === 'raincz') return layers.rainczSecondary
-    // if (id === 'rainsum') return layers.rainSumSecondary
+    if (id === 'rainsum') return layers.rainSumSecondary
     return null
   }
 }
@@ -1083,9 +1053,9 @@ watch(
 
         <!-- primary -->
         <PrecipitationBar v-if="
-          (activeLayerMain?.id == 'merge1h') &&
+          (activeLayerMain?.id === 'merge1h' || activeLayerMain?.id === 'rainsum') &&
           config.showLegend
-        " :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" />
+        " :layer-id="activeLayerMain.id" :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" />
         <ReflectivityBar v-if="
           (activeLayerMain?.id == 'maxz' ||
             activeLayerMain?.id == 'cappi2km' ||
@@ -1094,7 +1064,7 @@ watch(
         " :class="config.splitView ? 'right-[calc(50%+0.75rem)]' : 'right-3'" :layer-id="activeLayerMain.id" />
 
         <!-- secondary -->
-        <PrecipitationBar v-if="activeLayerSecondary?.id == 'merge1h' && config.showLegend" />
+        <PrecipitationBar v-if="(activeLayerSecondary?.id === 'merge1h' || activeLayerSecondary?.id === 'rainsum') && config.showLegend" :layer-id="activeLayerSecondary.id" />
         <ReflectivityBar v-if="
           (activeLayerSecondary?.id == 'maxz' ||
             activeLayerSecondary?.id == 'cappi2km' ||

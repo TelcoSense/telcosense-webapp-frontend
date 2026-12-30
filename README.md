@@ -8,6 +8,21 @@ The hardware section loads a compressed 3D model of the environmental station wh
 
 The public GLB contains simplified component geometry and a texture of the visible board surface. It omits inner copper layers, net names and silkscreen. Keep the original CAD export outside this repository. When replacing the display model, centre the board at the origin with the component side facing positive Z, the sensor connectors toward positive Y and the board width set to two scene units.
 
+## Map archive
+
+The two maps use the same image archive as the radar viewer. **Map layers**
+includes TelcoRain intensity and TelcoRain 1h sum on the rain map. The
+temperature map offers TelcoTemp CML, the TelcoTemp reference built from
+ČHMÚ stations and the separate ČHMÚ temperature product. Use **Compare maps**
+to put two layers side by side.
+
+Open **Historic** to browse the selected layer's daily coverage since 2025.
+Each year strip opens a month. Hover or focus a day to see its occupied time
+slots, or choose **Latest day**. Pick a day and use **Apply range** to show
+the layer on the primary map. Days follow UTC. The start and end fields
+show the equivalent times in the selected display zone and remain editable.
+Editing just the time fields preserves the active overlays.
+
 ## Development
 
 Use Bun in WSL or Linux. A normal public clone includes all styles, fonts and logos needed for development and production.
@@ -18,6 +33,9 @@ bun run dev
 ```
 
 Open http://127.0.0.1:3001. Vite proxies `/api` to the web backend on loopback port 5001. The backend communicates with the radar service on port 5000. Use a separate development config for local HTTP cookies. No database or radar credentials belong in the frontend.
+
+After a production build, run `python scripts/test-archive.py` with Playwright
+and Chromium installed to exercise the map controls with offline fixtures.
 
 ## Refreshing the design
 

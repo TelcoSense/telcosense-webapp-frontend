@@ -35,7 +35,7 @@ function decimal(n: number, digits: number) {
 function value(number: unknown, digits: number, unit: string) {
   return typeof number === 'number' && Number.isFinite(number)
     ? decimal(number, digits) + ' ' + unit
-    : '—'
+    : t('No data')
 }
 const plots = computed(() => {
   const graph = history.value

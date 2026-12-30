@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import { computed, shallowRef, watchEffect } from 'vue'
-import { chmiStops, frameStops, seasonalStops, telcoStops } from '@/temperature'
+import { chmiStops, frameStops, seasonalStops } from '@/temperature'
 
 const props = defineProps<{
-  layerId: string
   timestamp: string | null
   image?: HTMLImageElement
 }>()
 
-const palette = computed(() => (props.layerId === 'tempchmi' ? chmiStops : telcoStops))
 const measured = shallowRef<ReturnType<typeof frameStops>>(null)
-const stops = computed(() => measured.value ?? seasonalStops(palette.value, props.timestamp))
+const stops = computed(() => measured.value ?? seasonalStops(chmiStops, props.timestamp))
 const canvas = document.createElement('canvas')
 const context = canvas.getContext('2d', { willReadFrequently: true })
 
 watchEffect((cleanup) => {
   const image = props.image
-  const colors = palette.value
+  const colors = chmiStops
   measured.value = null
   if (!image || !context) return
 

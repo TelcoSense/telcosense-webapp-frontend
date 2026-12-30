@@ -30,9 +30,9 @@ export function useImageSequenceLayer(initialConfig: {
   const timestampMs = shallowRef<number[]>([])
 
   // fast membership check (prevents duplicates when windows overlap)
-  const knownTimestamps = new Set<string>()
+  const knownUrls = new Set<string>()
 
-  // cache key = frame.timestamp
+  // Different producer runs can share a timestamp but have distinct PNGs.
   const blobCache = new Map<string, CacheEntry>()
   const maxCacheItems = 500 // tune for memory vs smoothness
 
@@ -128,8 +128,8 @@ export function useImageSequenceLayer(initialConfig: {
   }
 
   function rebuildKnownSet() {
-    knownTimestamps.clear()
-    for (const f of frames.value) knownTimestamps.add(f.timestamp)
+    knownUrls.clear()
+    for (const f of frames.value) knownUrls.add(f.url)
   }
 
   async function fetchList(start: string | null, end: string | null) {
@@ -174,8 +174,8 @@ export function useImageSequenceLayer(initialConfig: {
   }
 
   // ---- cache helpers ----
-  function touch(ts: string) {
-    const e = blobCache.get(ts)
+  function touch(url: string) {
+    const e = blobCache.get(url)
     if (e) e.lastUsed = performance.now()
   }
 
@@ -198,7 +198,7 @@ export function useImageSequenceLayer(initialConfig: {
     const frame = frames.value[index]
     if (!frame) throw new Error(`Frame missing at index ${index}`)
 
-    const cached = blobCache.get(frame.timestamp)
+    const cached = blobCache.get(frame.url)
     if (cached) {
       cached.lastUsed = performance.now()
       return cached.objectUrl
@@ -219,7 +219,7 @@ export function useImageSequenceLayer(initialConfig: {
     const res = await api.get<Blob>(frame.url, requestConfig)
 
     const objectUrl = URL.createObjectURL(res.data)
-    blobCache.set(frame.timestamp, { objectUrl, lastUsed: performance.now() })
+    blobCache.set(frame.url, { objectUrl, lastUsed: performance.now() })
     evictIfNeeded()
     return objectUrl
   }
@@ -239,7 +239,7 @@ export function useImageSequenceLayer(initialConfig: {
 
     const f = frames.value[index]
     if (!f) return
-    if (blobCache.has(f.timestamp)) return
+    if (blobCache.has(f.url)) return
 
     preloadQueued.add(index)
     preloadQueue.push(index)
@@ -255,7 +255,7 @@ export function useImageSequenceLayer(initialConfig: {
         try {
           const f = frames.value[idx]
           if (!f) return
-          if (blobCache.has(f.timestamp)) return
+          if (blobCache.has(f.url)) return
 
           await getObjectUrlFor(idx, 'low')
         } catch (err) {
@@ -307,7 +307,7 @@ export function useImageSequenceLayer(initialConfig: {
       }
 
       currentIndex.value = index
-      touch(frame.timestamp)
+      touch(frame.url)
 
       // start preloading around current frame (non-blocking)
       schedulePreloadWindow(index, 25)
@@ -344,12 +344,12 @@ export function useImageSequenceLayer(initialConfig: {
 
       const removed = frames.value.shift()!
       timestampMs.value.shift()
-      knownTimestamps.delete(removed.timestamp)
+      knownUrls.delete(removed.url)
 
-      const entry = blobCache.get(removed.timestamp)
+      const entry = blobCache.get(removed.url)
       if (entry) {
         URL.revokeObjectURL(entry.objectUrl)
-        blobCache.delete(removed.timestamp)
+        blobCache.delete(removed.url)
       }
 
       if (currentIndex.value > 0) currentIndex.value -= 1
@@ -364,7 +364,7 @@ export function useImageSequenceLayer(initialConfig: {
     if (!tickStart || !tickEnd) return
     const version = rangeVersion
 
-    if (knownTimestamps.size !== frames.value.length) rebuildKnownSet()
+    if (knownUrls.size !== frames.value.length) rebuildKnownSet()
 
     try {
       stopPreload()
@@ -376,19 +376,21 @@ export function useImageSequenceLayer(initialConfig: {
       const got = res.data ?? []
       const wasAtEnd = currentIndex.value >= frames.value.length - 1
       const fresh = got
-        .filter((f) => !knownTimestamps.has(f.timestamp))
+        .filter((f) => !knownUrls.has(f.url))
         .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
 
       if (fresh.length) {
         for (const f of fresh) {
           frames.value.push(f)
           timestampMs.value.push(new Date(f.timestamp).getTime())
-          knownTimestamps.add(f.timestamp)
+          knownUrls.add(f.url)
         }
       }
       const endMs = new Date(tickEnd).getTime()
       const cutoffMs = endMs - (opts?.windowMs ?? WEEK_MS)
+      const before = frames.value.length
       dropOlderThan(cutoffMs)
+      if (fresh.length || frames.value.length !== before) frames.value = [...frames.value]
       const followLatest = opts?.followLatest ?? true
       if (followLatest && wasAtEnd && frames.value.length) {
         void showFrame(frames.value.length - 1)
@@ -402,8 +404,8 @@ export function useImageSequenceLayer(initialConfig: {
   async function syncSinceLast(tickEnd: string, opts?: { windowMs?: number; followLatest?: boolean }) {
     const last = frames.value[frames.value.length - 1]
     if (!last) return
-    const startIso = new Date(new Date(last.timestamp).getTime() + 1).toISOString()
-    await syncRollingWindow(startIso, tickEnd, opts)
+    // Include the last slot because a second score may arrive for that timestamp.
+    await syncRollingWindow(last.timestamp, tickEnd, opts)
   }
 
   async function fetchLatestFrame(newTimestamp: string) {
@@ -502,7 +504,7 @@ export function useImageSequenceLayer(initialConfig: {
     overlay.value = null
     frames.value = []
     timestampMs.value = []
-    knownTimestamps.clear()
+    knownUrls.clear()
     currentIndex.value = 0
     error.value = null
   }

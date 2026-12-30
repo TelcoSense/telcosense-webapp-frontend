@@ -1,6 +1,6 @@
 export function datetimeFormat(datetimeStr: string, timeZone: 'UTC' | 'Europe/Prague'): string {
   const date = new Date(datetimeStr)
-  if (!Number.isFinite(date.getTime())) return '—'
+  if (!Number.isFinite(date.getTime())) return ''
   const formatter = new Intl.DateTimeFormat('cs-CZ', {
     day: '2-digit',
     month: '2-digit',

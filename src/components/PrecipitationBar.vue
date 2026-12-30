@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { rainColors, MERGE1H_MM } from '@/rain'
+import { computed } from 'vue'
+import { rainScale } from '@/rain'
+
+const props = defineProps<{ layerId: string }>()
+const stops = computed(() => rainScale(props.layerId))
 </script>
 <template>
   <div class="legend font-chivo right-3">
     <div>mm</div>
-    <div class="scale" :style="{ '--bands': rainColors.length }">
-      <div v-for="(color, index) in rainColors" :key="color" class="band">
+    <div class="scale" :style="{ '--bands': stops.length }">
+      <div v-for="{ color, value } in stops" :key="color" class="band">
         <i :style="{ backgroundColor: color }"></i>
-        <span>{{ MERGE1H_MM[index].toFixed(1) }}</span>
+        <span>{{ value }}</span>
       </div>
     </div>
   </div>
