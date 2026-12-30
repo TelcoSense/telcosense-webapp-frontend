@@ -81,6 +81,7 @@ def exercise(page):
     page.locator(".layer-switcher.secondary button").filter(has_text="TelcoRain intensity").click()
     expect(page.locator(".leaflet-image-layer")).to_have_count(2)
     expect(page.locator(".legend")).to_have_count(2)
+    expect(page.locator(".legend-units")).to_have_text("mm/h")
 
     page.set_viewport_size({"width": 360, "height": 720})
     page.goto("http://localhost/temp")

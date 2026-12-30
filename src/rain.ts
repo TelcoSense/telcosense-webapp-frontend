@@ -89,8 +89,8 @@ export function rainReading(id: string, hex: string) {
   const low = stops[i].value
   const high = stops[i + 1]?.value
   const range = high == null ? '≥ ' + low : low + '–' + high
-  if (id === 'raincz') return range + ' mm h⁻¹'
+  if (id === 'raincz') return range + ' mm/h'
   if (id === 'rainsum' || id === 'merge1h') return range + ' mm'
   const rate = Math.pow(Math.pow(10, low / 10) / 200, 1 / 1.6)
-  return range + ' dBZ (' + rate.toFixed(1) + ' mm h⁻¹)'
+  return range + ' dBZ (' + rate.toFixed(1) + ' mm/h)'
 }

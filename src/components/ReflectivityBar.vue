@@ -11,7 +11,7 @@ const rates: Record<number, number> = { 0: 0.1, 4: 1, 8: 10, 12: 100 }
   <div class="legend font-chivo right-3" :class="{ reflectivity: showDbz }">
     <div class="legend-units">
       <span v-if="showDbz">dBZ</span>
-      <span>mm h⁻¹</span>
+      <span>mm/h</span>
     </div>
     <div class="scale" :style="{ '--bands': stops.length }">
       <div v-for="({ color, value }, index) in stops" :key="color" class="band">
